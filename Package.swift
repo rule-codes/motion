@@ -42,7 +42,7 @@ let package = Package(
         .package(url: "https://github.com/rule-codes/raster", branch: "main", traits: ["CoreGraphics", "Pixel"]),
         .package(url: "https://github.com/rule-codes/iec-61966", branch: "main"),
         .package(url: "https://github.com/rule-codes/picture", branch: "main", traits: ["CPU", "Coder", "Drawing", "Metal", "PNG", "Store"]),
-        .package(url: "https://github.com/rule-codes/test-apple", branch: "main"),
+        .package(url: "https://github.com/rule-codes/test", branch: "main"),
         .package(url: "https://github.com/rule-codes/lock", branch: "main"),
         .package(url: "https://github.com/rule-codes/clock-interposed", branch: "main"),
         .package(url: "https://github.com/rule-codes/executors", branch: "main"),
@@ -186,7 +186,7 @@ let package = Package(
             name: "Motion Picture Tests",
             dependencies: [
                 .product(name: "Lock", package: "lock"),
-                .product(name: "Test Apple", package: "test-apple"),
+                .product(name: "Test Apple", package: "test"),
                 .product(name: "Path", package: "path"),
                 .product(name: "Path Foundation Integration", package: "path"),
                 .target(name: "Motion"),
@@ -215,7 +215,7 @@ let package = Package(
             name: "Motion Encoding Tests",
             dependencies: [
                 .product(name: "Lock", package: "lock"),
-                .product(name: "Test Apple", package: "test-apple"),
+                .product(name: "Test Apple", package: "test"),
                 .product(name: "Executors", package: "executors"),
                 .product(name: "Clock Concurrency", package: "clock"),
                 .product(name: "Path", package: "path"),
@@ -230,7 +230,7 @@ let package = Package(
         .testTarget(
             name: "Motion Cache Tests",
             dependencies: [
-                .product(name: "Test Apple", package: "test-apple"),
+                .product(name: "Test Apple", package: "test"),
                 .target(name: "Motion"),
                 .target(name: "Motion Cache"),
             ]
@@ -245,7 +245,7 @@ let package = Package(
         .testTarget(
             name: "Motion Window Tests",
             dependencies: [
-                .product(name: "Test Apple", package: "test-apple"),
+                .product(name: "Test Apple", package: "test"),
                 .product(name: "Clock Interposed Interposition", package: "clock-interposed"),
                 .product(name: "Clock Interposed", package: "clock-interposed"),
                 .target(name: "Motion"),
@@ -311,7 +311,7 @@ let package = Package(
                 .product(name: "Picture Store", package: "picture"),
                 .product(name: "File Cache", package: "file-cache"),
                 .product(name: "File System", package: "file-system"),
-                .product(name: "Test Apple", package: "test-apple"),
+                .product(name: "Test Apple", package: "test"),
                 .product(name: "RFC 1951", package: "ietf-rfc-1951"),
             ]
         ),
