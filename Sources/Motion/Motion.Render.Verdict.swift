@@ -1,5 +1,5 @@
 public import Level
-public import Raster
+public import Ordinal
 
 extension Motion.Render {
     public enum Verdict: Hashable, Sendable {

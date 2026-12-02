@@ -1,5 +1,5 @@
 public import Level
-public import Raster
+public import Ordinal
 
 extension Motion.Render.Comparison {
     /// The frame where two renders are furthest apart, and the PSNR between its two pictures, a power level.
