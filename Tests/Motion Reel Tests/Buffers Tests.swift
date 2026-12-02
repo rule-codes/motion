@@ -1,0 +1,72 @@
+#if Timeline
+    #if Metal && canImport(Metal) && canImport(AVFoundation)
+        import Motion
+        import Motion_Encoding
+        import Motion_Picture
+        @testable import Motion_Reel_Metal
+        import Motion_Reel
+        import Picture
+        import Picture_Metal
+        import Picture_Store
+        import File_Cache
+        import File_System
+        import Test_Apple
+        import Testing
+
+        @Suite(.deadline(.seconds(180)), .scratch) struct `Buffers Tests` {
+            /// The pixels of a frame handed to the encoder, read back from its buffer when the GPU drew into one.
+            static func raster(_ frame: Motion.Encoding.Frame?, width: Int, height: Int) throws -> Raster<Pixel.BGRA> {
+                switch try #require(frame) {
+                case .raster(let raster): return raster
+                case .buffer(let buffer): return try #require(Motion.Hosting.Picture.Frames.Buffers.raster(of: buffer, width: width, height: height))
+                }
+            }
+
+            @Test func `a frame the GPU drew is kept in the store and read back from it as it was drawn`() async throws {
+                guard let context = Picture.Renderer.Metal.Owner() else { return }
+                let store = Picture.Store(File.Cache(File.Directory(try File.Path(validating: Scratch.path()))), edition: Picture.Renderer.Metal.edition)
+                let paper = Picture.Color(red: 0.96, green: 0.94, blue: 0.9)
+                var frames = Motion.Hosting.Picture.Frames(width: 48, height: 30, over: paper, workers: 2, picture: Drawn.picture)
+                frames.store = store
+                let (width, height) = (Int(clamping: frames.width), Int(clamping: frames.height))
+                let positions: [Ordinal] = [0, 1, 2, 3]
+                let drawing = frames.buffers(through: context, first: Cardinal(UInt(positions.count)))
+                var drawn: [Raster<Pixel.BGRA>] = []
+                for position in positions {
+                    let frame = try await drawing.frame(at: position)
+                    guard case .buffer = try #require(frame) else {
+                        Issue.record("frame \(position) was not drawn into a pixel buffer")
+                        continue
+                    }
+                    let read = try Self.raster(frame, width: width, height: height)
+                    let blank = Raster<Picture.Pixel>(width: frames.width, height: frames.height, repeating: frames.background.pixel)
+                    let encoded = try await context.encoded(try frames.picture(position, Picture.Kept()), over: blank)
+                    let differences = zip(read.pixels, encoded.pixels).map { a, b in
+                        [Int(a.red) - Int(b.red), Int(a.green) - Int(b.green), Int(a.blue) - Int(b.blue), Int(a.alpha) - Int(b.alpha)].map(abs).max() ?? 0
+                    }
+                    #expect(differences.max() ?? 0 <= 2, "the buffer read back is the frame the renderer encodes, within two levels")
+                    drawn.append(read)
+                }
+                let form = Motion.Hosting.Picture.Frames.Form<Raster<Pixel.BGRA>>.buffer
+                let name = try #require(form.name)
+                var keys: [File.Cache.Key] = []
+                for position in positions {
+                    let picture = try frames.picture(position, Picture.Kept())
+                    let key = store.key(picture, width: frames.width, height: frames.height, over: frames.background.pixel, form: name(position))
+                    keys.append(try #require(key))
+                }
+                await drawing.kept()
+                for key in keys { #expect(store.cache.bytes(for: key) != nil) }
+                let reading = frames.buffers(through: context, first: Cardinal(UInt(positions.count)))
+                for (index, position) in positions.enumerated() {
+                    let frame = try await reading.frame(at: position)
+                    guard case .raster(let read) = try #require(frame) else {
+                        Issue.record("frame \(index) was drawn again, not read from the store")
+                        continue
+                    }
+                    #expect(read == drawn[index])
+                }
+            }
+        }
+    #endif
+#endif
