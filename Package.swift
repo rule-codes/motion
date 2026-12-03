@@ -29,7 +29,11 @@ let package = Package(
         .trait(name: "Encoding", description: "Motion Encoding: movies written and read through AVFoundation, with their ITU-T H 273 colour signal"),
         .trait(name: "Window", description: "Motion Window: views drawn through the window server, and a live view stepped frame by frame"),
         .trait(name: "Preview", description: "Motion Preview: films played in a window while they are made"),
-        .trait(name: "Metal", description: "Motion Reel Metal: a reel's frames drawn on the GPU straight into the encoder's buffers"),
+        .trait(
+            name: "Metal",
+            description: "Motion Reel Metal: a reel's frames drawn on the GPU straight into the encoder's buffers",
+            enabledTraits: ["Timeline", "Encoding"]
+        ),
     ],
     dependencies: [
         .package(url: "https://github.com/rule-codes/rate", branch: "main"),

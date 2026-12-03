@@ -30,10 +30,8 @@
             let row = (0..<20).flatMap { y in (0..<136).map { x in sheet[x: Ordinal(UInt(x)), y: Ordinal(UInt(y))] } }
             #expect(row.contains { Picture.Color($0).red > 0.5 })
         }
-    }
 
-    #if Encoding && canImport(AVFoundation)
-        extension `Pairs Tests` {
+        #if Encoding && canImport(AVFoundation)
             /// A movie of `frames` frames at 30 a second, 64 by 36, every pixel one opaque colour.
             static func movie(blue: UInt8, green: UInt8, red: UInt8, frames: Cardinal) async throws -> URL {
                 let url = Scratch.url(".mp4")
@@ -75,6 +73,6 @@
                 let png = try layout.png(pairs)
                 #expect(Array(png.prefix(4)) == [Byte](bitPatterns: [0x89, 0x50, 0x4E, 0x47] as [UInt8]))
             }
-        }
-    #endif
+        #endif
+    }
 #endif

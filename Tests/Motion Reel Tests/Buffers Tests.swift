@@ -67,6 +67,17 @@
                     #expect(read == drawn[index])
                 }
             }
+
+            @Test func `a frame drawn for a call that a later call has passed is not kept as the last`() async throws {
+                guard let context = Picture.Renderer.Metal.Owner() else { return }
+                let paper = Picture.Color(red: 0.96, green: 0.94, blue: 0.9)
+                let frames = Motion.Hosting.Picture.Frames(width: 48, height: 30, over: paper, workers: 2, picture: Drawn.picture)
+                let drawing = frames.buffers(through: context, first: 4)
+                let passed = try #require(try await drawing.frame(at: 1))
+                _ = try await drawing.frame(at: 2)
+                await drawing.hold(.success(passed), at: 1, turn: 1)
+                #expect(await drawing.last?.place == 2)
+            }
         }
     #endif
 #endif
