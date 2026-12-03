@@ -18,10 +18,12 @@
         /// and seconds on a machine whose every core is busy; one that has not come by now is not coming.
         @TaskLocal static var limit: Duration = .seconds(120)
 
+        // swiftlint:disable no_any_protocol_existential
         /// The clock `answer` keeps its limit on. Nil, the default, is the wall clock, kept by `Executor.Timeout`'s
         /// dispatch timer; a test gives a clock it moves itself. Loads and exports keep the wall clock. It is an
         /// existential because a task-local holds one value, never a generic.
-        @TaskLocal static var clock: (any Clock.Nonsending<Duration>)? = nil  // swiftlint:disable:this no_any_protocol_existential
+        @TaskLocal static var clock: (any Clock.Nonsending<Duration>)? = nil
+        // swiftlint:enable no_any_protocol_existential
 
         /// What `operation` gives, or `.unanswered` with `what` once `limit` has passed on `clock` or the waiting
         /// task is cancelled.
