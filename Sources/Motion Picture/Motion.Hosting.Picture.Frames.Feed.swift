@@ -47,24 +47,37 @@
             let end = Int(clamping: count)
             guard place < end else { return nil }
             if (first..<first + held.count).contains(place) { return held[place - first] }
-            let drawn: Result<[Frame], Motion.Hosting.Picture.Frames.Error>
-            if let coming, coming.first == place {
-                self.coming = nil
-                drawn = await coming.drawing.value
-            } else {
-                coming?.drawing.cancel()
-                coming = nil
-                drawn = await Self.stretch(from: place, end, ahead, frames, form, recent)
-            }
+            let drawn =
+                if let drawing = claim(place) {
+                    await drawing.value
+                } else {
+                    await Self.stretch(from: place, end, ahead, frames, form, recent)
+                }
             let stretch = try drawn.get()
+            keep(stretch, from: place, end)
+            return stretch[0]
+        }
+
+        /// The stretch being drawn from a place, taken out of `coming`; or nil, with `coming` cancelled, when the
+        /// stretch being drawn starts elsewhere.
+        func claim(_ place: Int) -> Task<Result<[Frame], Motion.Hosting.Picture.Frames.Error>, Never>? {
+            defer { coming = nil }
+            if let coming, coming.first == place { return coming.drawing }
+            coming?.drawing.cancel()
+            return nil
+        }
+
+        /// Holds a stretch drawn from a place and starts drawing the one after it, in one step: another call may
+        /// have held its own stretch or started another while this one waited, so the stretch being drawn is read
+        /// here, and cancelled when it is replaced.
+        func keep(_ stretch: [Frame], from place: Int, _ end: Int) {
             first = place
             held = stretch
             let next = place + stretch.count
-            if next < end, !stretch.isEmpty, coming?.first != next {
-                let (ahead, frames, form, recent) = (ahead, frames, form, recent)
-                coming = (next, Task { await Self.stretch(from: next, end, ahead, frames, form, recent) })
-            }
-            return stretch[0]
+            guard next < end, !stretch.isEmpty, coming?.first != next else { return }
+            coming?.drawing.cancel()
+            let (ahead, frames, form, recent) = (ahead, frames, form, recent)
+            coming = (next, Task { await Self.stretch(from: next, end, ahead, frames, form, recent) })
         }
 
         /// The frames of the stretch from a place, drawn side by side, or why they could not be.
