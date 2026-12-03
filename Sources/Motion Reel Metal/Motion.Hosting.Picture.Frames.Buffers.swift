@@ -1,7 +1,7 @@
 #if Metal && canImport(Metal) && canImport(AVFoundation)
     import CoreVideo
     import File_Cache
-    import Hash_Table_Primitive
+    import Hash
     import Metal
     import Picture_Store
     import Thread_Pool

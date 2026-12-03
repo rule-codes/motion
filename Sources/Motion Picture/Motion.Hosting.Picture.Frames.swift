@@ -1,6 +1,6 @@
 #if Picture
     import FIPS_180_4
-    import Hash_Table_Primitive
+    import Hash
     public import Motion
     public import Picture
     import Picture_CPU

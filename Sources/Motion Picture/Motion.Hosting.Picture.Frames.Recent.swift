@@ -1,5 +1,5 @@
 #if Picture
-    import Hash_Table_Primitive
+    import Hash
     import Motion
     import Picture
     import Picture_Drawing
