@@ -48,7 +48,6 @@ let package = Package(
         .package(url: "https://github.com/rule-codes/picture", branch: "main", traits: ["CPU", "Coder", "Drawing", "Metal", "PNG", "Store"]),
         .package(url: "https://github.com/rule-codes/test", branch: "main"),
         .package(url: "https://github.com/rule-codes/lock", branch: "main"),
-        .package(url: "https://github.com/rule-codes/clock-interposed", branch: "main"),
         .package(url: "https://github.com/rule-codes/clock", branch: "main"),
         .package(url: "https://github.com/rule-codes/path", branch: "main"),
         .package(url: "https://github.com/rule-codes/formatter", branch: "main", traits: ["Number"]),
@@ -151,7 +150,7 @@ let package = Package(
             dependencies: [
                 .target(name: "Motion"),
                 .product(name: "Raster CoreGraphics", package: "raster"),
-                .product(name: "Clock Interposed", package: "clock-interposed"),
+                .product(name: "Clock Interposed", package: "clock"),
                 .product(name: "Thread Executor", package: "thread"),
             ]
         ),
@@ -168,7 +167,7 @@ let package = Package(
             dependencies: [
                 .target(name: "Motion"),
                 .target(name: "Motion Cache"),
-                .product(name: "Clock Interposed", package: "clock-interposed"),
+                .product(name: "Clock Interposed", package: "clock"),
                 .target(name: "Motion Window"),
             ],
             path: "Tests/Motion Fixture"
@@ -249,8 +248,8 @@ let package = Package(
             name: "Motion Window Tests",
             dependencies: [
                 .product(name: "Test Apple", package: "test"),
-                .product(name: "Clock Interposed Interposition", package: "clock-interposed"),
-                .product(name: "Clock Interposed", package: "clock-interposed"),
+                .product(name: "Clock Interposed Interposition", package: "clock"),
+                .product(name: "Clock Interposed", package: "clock"),
                 .target(name: "Motion"),
                 .target(name: "Motion Window"),
                 .target(name: "Motion Fixture"),
