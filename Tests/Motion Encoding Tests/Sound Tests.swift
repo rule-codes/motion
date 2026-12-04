@@ -1,5 +1,5 @@
 #if Encoding && canImport(AVFoundation)
-    #if File
+    #if FileSystem
         import AVFoundation
         import Foundation
         import Motion

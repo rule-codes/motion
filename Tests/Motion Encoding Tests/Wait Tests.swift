@@ -107,7 +107,7 @@
                     } catch {
                         #expect(Self.unanswered(error), "\(error)")
                     }
-                    #if File
+                    #if FileSystem
                         do throws(Motion.Encoding.Error) {
                             try await Motion.Encoding.reduced(movie.file, to: output().file, within: 1000)
                             Issue.record("a movie was reduced to a limit without waiting")

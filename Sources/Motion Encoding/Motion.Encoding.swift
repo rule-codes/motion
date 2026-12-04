@@ -7,7 +7,7 @@
     import Path_Foundation_Integration
     import Signal
 
-    #if File
+    #if FileSystem
         import File_System
     #endif
 
@@ -651,7 +651,7 @@
         }
     }
 
-    #if File
+    #if FileSystem
         extension Motion.Encoding {
             /// The best movie that is at most `limit` bytes on file, or `.limit` when none can be.
             ///

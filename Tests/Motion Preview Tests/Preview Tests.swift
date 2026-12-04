@@ -1,4 +1,4 @@
-#if Preview
+#if Formatter
     import Motion
     import Motion_Preview
     import Testing

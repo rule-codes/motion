@@ -1,4 +1,4 @@
-#if Preview && canImport(AppKit)
+#if Formatter && canImport(AppKit)
     import Motion
     import SwiftUI
 
