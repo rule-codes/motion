@@ -1,7 +1,7 @@
 #if Window && canImport(AppKit)
     import AppKit
     public import Motion
-    import Executors
+    import Thread_Executor
     import Raster_CoreGraphics
     import ScreenCaptureKit
     public import SwiftUI

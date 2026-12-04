@@ -49,7 +49,6 @@ let package = Package(
         .package(url: "https://github.com/rule-codes/test", branch: "main"),
         .package(url: "https://github.com/rule-codes/lock", branch: "main"),
         .package(url: "https://github.com/rule-codes/clock-interposed", branch: "main"),
-        .package(url: "https://github.com/rule-codes/executors", branch: "main"),
         .package(url: "https://github.com/rule-codes/clock", branch: "main"),
         .package(url: "https://github.com/rule-codes/path", branch: "main"),
         .package(url: "https://github.com/rule-codes/formatter", branch: "main", traits: ["Number"]),
@@ -132,7 +131,7 @@ let package = Package(
                 .product(name: "Pixel", package: "pixel"),
                 .product(name: "Raster Pixel", package: "raster"),
                 .product(name: "ITU-T H 273", package: "itu-t-h-273"),
-                .product(name: "Executors", package: "executors"),
+                .product(name: "Thread Executor", package: "thread"),
                 .product(name: "Clock Concurrency", package: "clock"),
                 .product(name: "Path", package: "path"),
                 .product(name: "Path Foundation Integration", package: "path"),
@@ -153,7 +152,7 @@ let package = Package(
                 .target(name: "Motion"),
                 .product(name: "Raster CoreGraphics", package: "raster"),
                 .product(name: "Clock Interposed", package: "clock-interposed"),
-                .product(name: "Executors", package: "executors"),
+                .product(name: "Thread Executor", package: "thread"),
             ]
         ),
         .target(
@@ -220,7 +219,7 @@ let package = Package(
             dependencies: [
                 .product(name: "Lock", package: "lock"),
                 .product(name: "Test Apple", package: "test"),
-                .product(name: "Executors", package: "executors"),
+                .product(name: "Thread Executor", package: "thread"),
                 .product(name: "Clock Concurrency", package: "clock"),
                 .product(name: "Path", package: "path"),
                 .product(name: "Path Foundation Integration", package: "path"),
