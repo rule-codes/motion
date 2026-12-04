@@ -17,6 +17,13 @@
         .deadline(.seconds(300))
     )
     struct `Live Tests` {
+        /// Records, on one line, how the fixture ended and what it complained of, unless it exited cleanly with no error.
+        static func ended(_ found: [String: [String]], sourceLocation: SourceLocation = #_sourceLocation) {
+            guard found["error"] != nil || found["status"] != ["exit 0"] else { return }
+            let said = [found["status"], found["error"], found["stderr"]].map { ($0 ?? []).joined(separator: "; ") }
+            Issue.record("the fixture ended \(said[0]), error \(said[1]), stderr \(said[2].split(whereSeparator: \.isNewline).joined(separator: " | "))", sourceLocation: sourceLocation)
+        }
+
         /// What the fixture measured for each frame: the bar's dark pixels, where the square starts, and a digest of the picture.
         static func frames(_ found: [String: [String]]) -> [[String]] {
             (found["frame"] ?? []).map { $0.split(separator: " ").map(String.init) }
@@ -25,7 +32,7 @@
         @Test func `each frame advances the view's own animations by exactly one frame's duration, SwiftUI's and Core Animation's alike`() {
             let found = Fixture.run(["live", "120", "12"], inserting: true)
             let frames = Self.frames(found)
-            #expect(found["error"] == nil && found["status"] == ["exit 0"], "\(found["error"] ?? []) \(found["status"] ?? []) \(found["stderr"] ?? [])")
+            Self.ended(found)
             #expect(frames.count == 12)
             let bars = frames.map { Int($0[1]) ?? -1 }
             let slides = frames.map { Int($0[2]) ?? -1 }
@@ -57,7 +64,7 @@
 
         @Test func `each frame of a take is the screenless draw of the view at that frame's position, never the frame before`() {
             let found = Fixture.run(["screenless", "8"], inserting: true)
-            #expect(found["error"] == nil && found["status"] == ["exit 0"], "\(found["error"] ?? []) \(found["status"] ?? []) \(found["stderr"] ?? [])")
+            Self.ended(found)
             #expect(found["count"] == ["8"])
             let frames = Self.frames(found)
             #expect(frames.map { $0[0] } == (0..<8).map { "\($0)" })
