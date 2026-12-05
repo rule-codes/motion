@@ -25,10 +25,12 @@ let package = Package(
     traits: [
         .trait(name: "Timeline", description: "Motion Reel: a take cut on a timeline into frames, over Timeline"),
         .trait(name: "Picture", description: "Motion Picture: a take and its frames drawn as pictures of swift-picture"),
-        .trait(name: "File", description: "Motion Take File: takes kept in files through swift-file-system"),
+        .trait(name: "FileSystem", description: "Motion Take File: takes kept in files through swift-file-system"),
         .trait(name: "Encoding", description: "Motion Encoding: movies written and read through AVFoundation, with their ITU-T H 273 colour signal"),
         .trait(name: "Window", description: "Motion Window: views drawn through the window server, and a live view stepped frame by frame"),
-        .trait(name: "Preview", description: "Motion Preview: films played in a window while they are made"),
+        .trait(name: "Formatter", description: "Motion Preview: films played in a window while they are made"),
+        .trait(name: "File", description: "Deprecated: renamed FileSystem", enabledTraits: ["FileSystem"]),
+        .trait(name: "Preview", description: "Deprecated: renamed Formatter", enabledTraits: ["Formatter"]),
         .trait(
             name: "Metal",
             description: "Motion Reel Metal: a reel's frames drawn on the GPU straight into the encoder's buffers",

@@ -116,7 +116,7 @@
                 await #expect(throws: Motion.Encoding.Error.sounds(2)) {
                     try await Motion.Encoding.reduced(movie.file, to: small.file, as: .height540)
                 }
-                #if File
+                #if FileSystem
                     await #expect(throws: Motion.Encoding.Error.sounds(2)) {
                         try await Motion.Encoding.reduced(movie.file, to: small.file, within: Cardinal(UInt(try Self.size(movie))))
                     }
@@ -225,7 +225,7 @@
                 try #require(try FileManager.default.attributesOfItem(atPath: url.path)[.size] as? Int)
             }
 
-            #if File
+            #if FileSystem
                 @Test func `a movie reduced to a limit is within it on file and keeps its shape, frames, rate, tag and sound`() async throws {
                     let movie = try await Self.scored()
                     let sound = try #require(try await AVURLAsset(url: movie).loadTracks(withMediaType: .audio).first)

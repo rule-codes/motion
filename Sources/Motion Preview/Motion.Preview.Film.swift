@@ -1,4 +1,4 @@
-#if Preview
+#if Formatter
     import Formatter
     public import Motion
 

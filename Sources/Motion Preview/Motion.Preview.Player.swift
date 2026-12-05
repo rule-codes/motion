@@ -1,4 +1,4 @@
-#if Preview
+#if Formatter
     public import Motion
 
     extension Motion.Preview {
