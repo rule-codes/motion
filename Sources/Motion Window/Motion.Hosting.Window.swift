@@ -44,7 +44,7 @@
 
         /// How long the hosts wait for one answer from ScreenCaptureKit before the frame fails. A capture
         /// takes milliseconds; one that has not come back by now is not coming.
-        static var limit: Duration = .seconds(10)
+        static var limit: Swift.Duration = .seconds(10)
     }
 
     extension Motion.Hosting.Window {

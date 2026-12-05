@@ -4,7 +4,7 @@
     import Thread_Executor
     public import Motion
     import Raster_CoreGraphics
-    public import Clock_Interposed
+    import Clock_Interposed
     import ScreenCaptureKit
     public import SwiftUI
 
@@ -31,7 +31,7 @@
             let width: Int
             let height: Int
             let scale: Int
-            let settle: Duration
+            let settle: Swift.Duration
 
             /// The rate frames are stepped at.
             public let rate: Rate
@@ -49,8 +49,8 @@
                 width: Cardinal,
                 height: Cardinal,
                 rate: Rate,
-                warm: Duration = .milliseconds(800),
-                settle: Duration = .milliseconds(120)
+                warm: Swift.Duration = .milliseconds(800),
+                settle: Swift.Duration = .milliseconds(120)
             ) async throws(Error) {
                 let scale = Motion.Hosting.Window.scale
                 guard let wide = Int(exactly: width), let tall = Int(exactly: height), wide <= Int(Int32.max), tall <= Int(Int32.max),
@@ -232,7 +232,7 @@
             width: Int,
             height: Int,
             scale: Int,
-            between: Duration,
+            between: Swift.Duration,
             shot: () async throws(Error) -> CGImage?,
             reason: () -> Swift.String
         ) async throws(Error) -> Raster<Pixel.BGRA> {

@@ -173,7 +173,7 @@
 
             // swift-linter:disable:next untyped throws
             // REASON: `Clock.Nonsending.sleep(until:tolerance:)`, which this witnesses, throws untyped.
-            func sleep(until deadline: Instant, tolerance: Duration?) async throws {
+            func sleep(until deadline: Instant, tolerance: Swift.Duration?) async throws {
                 begun.signal()
                 try await base.sleep(until: deadline, tolerance: tolerance)
             }

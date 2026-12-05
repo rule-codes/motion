@@ -13,7 +13,7 @@
 
         /// The whole raster as a rectangle of the picture plane.
         public var frame: Picture.Plane.Rectangle {
-            Picture.Plane.Rectangle(llx: 0, lly: 0, urx: .init(size.width.underlying), ury: .init(size.height.underlying))
+            Picture.Plane.Rectangle(llx: 0, lly: 0, urx: .quantized(size.width.underlying), ury: .quantized(size.height.underlying))
         }
 
         /// The point `rise` above the middle of the raster's bottom edge, where a caption or a name stands.
