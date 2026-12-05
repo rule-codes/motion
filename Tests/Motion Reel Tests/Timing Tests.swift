@@ -10,7 +10,7 @@
         import Picture_Store
         import File_Cache
         import File_System
-        import RFC_1951
+        import IETF_RFC_1951
         import Testing
 
         /// What the frame cache and the encoder cost on full-HD frames, printed and never asserted: wall times vary
@@ -65,7 +65,7 @@
                 let sides = zip(corners, corners.dropFirst() + corners.prefix(1)).map { start, end in
                     Picture.Plane.Path.Segment.line(.init(start: start, end: end))
                 }
-                let path = Picture.Plane.Path(subpaths: [.init(startPoint: corners[0], segments: sides, isClosed: true)])
+                let path = Picture.Plane.Path(subpaths: [.init(start: corners[0], segments: sides, isClosed: true)])
                 return .shape(Picture.Shape(path, fill: .init(paint)))
             }
 

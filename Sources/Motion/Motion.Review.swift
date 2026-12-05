@@ -32,7 +32,7 @@ extension Motion.Review {
                 .filter { $0 != frame && !cuts.contains($0) }
                 .map { changes[$0].amount }
             let batch = Sample.Batch(around)
-            guard let median = batch.median, let deviation = batch.medianAbsoluteDeviation else { return true }
+            guard let median = batch.median, let deviation = batch.deviation(.medianAbsolute) else { return true }
             return changes[frame].amount > median + spread * Swift.max(deviation, least / 4)
         }
     }

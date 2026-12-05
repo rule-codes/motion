@@ -16,7 +16,7 @@
             let sides = zip(corners, corners.dropFirst() + corners.prefix(1)).map { start, end in
                 Picture.Plane.Path.Segment.line(.init(start: start, end: end))
             }
-            let path = Picture.Plane.Path(subpaths: [.init(startPoint: corners[0], segments: sides, isClosed: true)])
+            let path = Picture.Plane.Path(subpaths: [.init(start: corners[0], segments: sides, isClosed: true)])
             return .shape(Picture.Shape(path, fill: .init(.solid(color))))
         }
 
@@ -93,11 +93,11 @@
             let picture: Picture = [Self.rectangle(0.25, 0.5, 2.5, 1.75, Picture.Color(red: 0.2, green: 0.6, blue: 0.9, alpha: 0.7))]
             #expect(try Motion.Hosting.Picture.raster(picture, width: 4, height: 3) == Motion.Hosting.Picture.raster(picture, width: 4, height: 3))
             #expect(throws: Picture.Renderer.Error.absent) {
-                try withWitnesses {
+                try Witness.Context.with({
                     $0[Picture.Renderer.self] = .absent
-                } operation: { () throws(Picture.Renderer.Error) in
+                }, operation: { () throws(Picture.Renderer.Error) in
                     _ = try Motion.Hosting.Picture.raster(picture, width: 4, height: 3)
-                }
+                })
             }
             #expect(try Motion.Hosting.Picture.raster(picture, width: 4, height: 3).width == 4)
         }

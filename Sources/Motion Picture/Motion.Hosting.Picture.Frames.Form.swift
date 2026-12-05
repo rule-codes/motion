@@ -5,7 +5,7 @@
     public import Picture
     public import Picture_PNG
     public import Pixel
-    import RFC_1951
+    import IETF_RFC_1951
 
     extension Motion.Hosting.Picture.Frames {
         /// What is made of each drawn raster, and how it is kept in a store: by a name that says what it is, which

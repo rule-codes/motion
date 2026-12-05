@@ -7,7 +7,7 @@
     import Picture_Store
     import File_Cache
     import File_System
-    import RFC_1951
+    import IETF_RFC_1951
     import Test_Apple
     import Testing
     import Lock

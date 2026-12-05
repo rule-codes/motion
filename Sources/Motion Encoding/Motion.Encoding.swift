@@ -62,7 +62,7 @@
         /// waits for its next sample by blocking the thread that asks; asked on the cooperative pool, as many
         /// readers as the pool has threads held all of it, and work they waited on that needed the pool never ran.
         static func reading<T, Failure: Swift.Error>(_ body: () async throws(Failure) -> T) async throws(Failure) -> T {
-            try await withTaskExecutorPreference(Kernel.Thread.Executor(), operation: body)
+            try await withTaskExecutorPreference(POSIX.Kernel.Thread.Executor(), operation: body)
         }
 
         /// Four bits per pixel per second, stopping at the largest count.
@@ -769,13 +769,13 @@
             /// call it belonged to has its own outcome, which a leftover hidden file does not change.
             static func remove(_ path: Path) {
                 do throws(File.System.Delete.Error) {
-                    try File(path).delete.ifExists()
+                    try File(path).delete.existing()
                 } catch {}
             }
 
             /// How many bytes the file at `path` holds, or `.reader`.
             static func bytes(of path: Path) throws(Motion.Encoding.Error) -> Cardinal {
-                let size: Kernel.File.Size
+                let size: POSIX.Kernel.File.Size
                 do throws(Kernel.File.Stats.Error) {
                     size = try File(path).stat.size
                 } catch {

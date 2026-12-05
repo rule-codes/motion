@@ -3,7 +3,7 @@ public import Byte
 import FIPS_180_4
 import Integer
 import Pixel
-import RFC_1951
+import IETF_RFC_1951
 import Raster_Pixel
 import Rate
 

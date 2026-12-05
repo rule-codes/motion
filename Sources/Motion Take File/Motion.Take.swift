@@ -37,7 +37,7 @@
             { (offset: UInt64, count: Int) throws(Error) -> [Byte] in
                 guard let start = Int64(exactly: offset), let count = Int64(exactly: count) else { return [] }
                 do throws(File.System.Read.Range.Error) {
-                    return try File.System.Read.Range.bytes(at: path, from: Kernel.File.Offset(start), count: Kernel.File.Size(count))
+                    return try File.System.Read.Range.bytes(at: path, from: POSIX.Kernel.File.Offset(start), count: POSIX.Kernel.File.Size(count))
                 } catch {
                     throw .unreadable(Swift.String(describing: error))
                 }
