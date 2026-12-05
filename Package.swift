@@ -48,7 +48,7 @@ let package = Package(
         .package(url: "https://github.com/rule-codes/raster", branch: "main", traits: ["CoreGraphics", "Pixel"]),
         .package(url: "https://github.com/rule-codes/iec-61966", branch: "main"),
         .package(url: "https://github.com/rule-codes/picture", branch: "main", traits: ["CPU", "Coder", "Drawing", "Metal", "PNG", "Store"]),
-        .package(url: "https://github.com/rule-codes/test", branch: "main"),
+        .package(url: "https://github.com/rule-codes/test", branch: "main", traits: ["Text"]),
         .package(url: "https://github.com/rule-codes/lock", branch: "main"),
         .package(url: "https://github.com/rule-codes/clock", branch: "main"),
         .package(url: "https://github.com/rule-codes/path", branch: "main"),
