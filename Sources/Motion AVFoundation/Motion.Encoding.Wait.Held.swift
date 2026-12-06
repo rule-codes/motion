@@ -10,11 +10,11 @@
         /// its limit keeps that thread, and the object is asked nothing more.
         actor Held<Value> {
             let value: Value
-            nonisolated let executor: Thread.Executor
+            nonisolated let executor: Thread::Thread.Executor
 
             init(_ value: sending Value) {
                 self.value = value
-                self.executor = Thread.Executor()
+                self.executor = Thread::Thread.Executor()
             }
         }
     }

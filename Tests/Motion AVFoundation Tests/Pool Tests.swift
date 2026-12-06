@@ -53,7 +53,7 @@
                 arriving seconds: Double? = nil,
                 waiting: @escaping @Sendable (DispatchSemaphore) async -> Outcome
             ) async -> (blocked: Int, outcome: Outcome) {
-                await withTaskExecutorPreference(Thread.Executor()) {
+                await withTaskExecutorPreference(Thread::Thread.Executor()) {
                     let width = ProcessInfo.processInfo.activeProcessorCount
                     let (arrived, release, done) = (DispatchSemaphore(value: 0), DispatchSemaphore(value: 0), DispatchSemaphore(value: 0))
                     return await withDiscardingTaskGroup { group in
@@ -64,7 +64,7 @@
                             }
                         }
                         let blocked = seconds.map { Self.count(arrived, width, within: $0) } ?? Self.all(arrived, width)
-                        group.addTask(executorPreference: Thread.Executor()) {
+                        group.addTask(executorPreference: Thread::Thread.Executor()) {
                             await work()
                             done.signal()
                         }
@@ -109,7 +109,7 @@
                     do {
                         try await Motion.Encoding.Wait.$clock.withValue(clock) {
                             try await Motion.Encoding.Wait.$limit.withValue(.milliseconds(200)) {
-                                _ = try await Motion.Encoding.Wait.answer("a sample", on: Thread.Executor()) {
+                                _ = try await Motion.Encoding.Wait.answer("a sample", on: Thread::Thread.Executor()) {
                                     Self.block(held)
                                     return 7
                                 }

@@ -116,9 +116,9 @@
             window.hasShadow = false
             window.level = NSWindow.Level(rawValue: Int(CGWindowLevelForKey(.desktopWindow)) - 1)
             window.orderFrontRegardless()
-            await Thread.Timeout.pause(.milliseconds(200))
+            await Thread::Thread.Timeout.pause(.milliseconds(200))
             let number = window.windowNumber
-            let asked = await Thread.Timeout.answer(within: limit) { @MainActor in await Motion.Hosting.Capture.window(number) }
+            let asked = await Thread::Thread.Timeout.answer(within: limit) { @MainActor in await Motion.Hosting.Capture.window(number) }
             guard case .success(let capture)? = asked else {
                 window.close()
                 return nil
@@ -161,7 +161,7 @@
             host.display()
             CATransaction.flush()
             for _ in 0..<400 {
-                let asked = await Thread.Timeout.answer(within: limit) { @MainActor in await capture.image(width: width, height: height + scale) }
+                let asked = await Thread::Thread.Timeout.answer(within: limit) { @MainActor in await capture.image(width: width, height: height + scale) }
                 guard case .success(let image)? = asked, let fenced = Raster<Pixel.BGRA>(image: image) else { return nil }
                 let bytes = fenced.bytes
                 let row = (height + scale / 2) * width
@@ -172,7 +172,7 @@
                 if shown == fence.map(Optional.some) {
                     return Self.picture(fenced, rows: Cardinal(UInt(height)))
                 }
-                await Thread.Timeout.pause(.milliseconds(2))
+                await Thread::Thread.Timeout.pause(.milliseconds(2))
             }
             return nil
         }
