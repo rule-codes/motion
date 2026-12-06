@@ -5,7 +5,7 @@
     public import Motion
     import Raster_CoreGraphics
     import Clock_Interposed
-    import ScreenCaptureKit
+    import Motion_Screen_Capture
     public import SwiftUI
 
     extension Motion.Hosting {
@@ -24,7 +24,7 @@
         /// Interposition` library in the process from launch.
         @MainActor public final class Live {
             let window: Motion.Hosting.Window.Sealed
-            let filter: SCContentFilter
+            let screen: Motion.Hosting.Capture
             let fence: Fence
             let clock: Clock.Interposed
             let origin: Clock.Interposed.Instant
@@ -78,31 +78,19 @@
                 window.orderFrontRegardless()
                 await Executor.Timeout.pause(max(warm, .milliseconds(200)))
                 let limit = Motion.Hosting.Window.limit
-                let asked = await Executor.Timeout.answer(within: limit) { @MainActor () async -> Result<SCShareableContent, Motion.Hosting.Live.Error>? in
-                    // swift-linter:disable:next do throws for typed catch
-                    // REASON: SCShareableContent throws untyped; its error becomes Error.window.
-                    do {
-                        return .success(try await SCShareableContent.excludingDesktopWindows(false, onScreenWindowsOnly: false))
-                    } catch {
-                        return .failure(.window("\(error)"))
-                    }
-                }
-                let content: SCShareableContent
-                switch asked.flatMap(\.self) {
-                case .success(let found):
-                    content = found
+                let screen: Motion.Hosting.Capture
+                let number = window.windowNumber
+                switch await Executor.Timeout.answer(within: limit, { @MainActor in await Motion.Hosting.Capture.window(number) }) {
+                case .success(let found)?:
+                    screen = found
 
-                case .failure(let error):
+                case .failure(let failure)?:
                     window.close()
-                    throw error
+                    throw .window(failure.reason)
 
                 case nil:
                     window.close()
                     throw .window("the window server did not say what can be captured within \(limit)")
-                }
-                guard let shared = content.windows.first(where: { $0.windowID == CGWindowID(window.windowNumber) }) else {
-                    window.close()
-                    throw .window("it is not among the windows that can be captured")
                 }
                 let clock: Clock.Interposed
                 do throws(Clock.Interposed.Error) {
@@ -117,7 +105,7 @@
                 host.layer?.timeOffset = 0
                 CATransaction.flush()
                 self.window = window
-                self.filter = SCContentFilter(desktopIndependentWindow: shared)
+                self.screen = screen
                 self.fence = fence
                 self.clock = clock
                 self.origin = clock.now
@@ -187,31 +175,16 @@
     extension Motion.Hosting.Live {
         /// A capture of the window that shows capture `number` and is followed by an identical capture.
         func capture(_ frame: Ordinal, number: Int) async throws(Error) -> Raster<Pixel.BGRA> {
-            let config = SCStreamConfiguration()
-            config.width = width
-            config.height = height + scale
-            config.showsCursor = false
-            config.ignoreShadowsSingleWindow = true
-            config.pixelFormat = kCVPixelFormatType_32BGRA
-            unsafe config.colorSpaceName = CGColorSpace.sRGB
             var refused = "it never showed its fence"
-            let (filter, limit) = (filter, Motion.Hosting.Window.limit)
+            let (screen, limit) = (screen, Motion.Hosting.Window.limit)
             return try await Self.settled(frame, number: number, width: width, height: height, scale: scale, between: .milliseconds(50)) { () async throws(Error) -> CGImage? in
-                let asked = await Executor.Timeout.answer(within: limit) { @MainActor () async -> Result<CGImage, Motion.Hosting.Live.Error>? in
-                    // swift-linter:disable:next do throws for typed catch
-                    // REASON: SCScreenshotManager.captureImage throws untyped; a capture that fails counts as none and its error is the reason given.
-                    do {
-                        return .success(try await SCScreenshotManager.captureImage(contentFilter: filter, configuration: config))
-                    } catch {
-                        return .failure(.capture(frame: frame, "\(error)"))
-                    }
-                }
-                switch asked.flatMap(\.self) {
-                case .success(let image):
+                let asked = await Executor.Timeout.answer(within: limit) { @MainActor in await screen.image(width: width, height: height + scale) }
+                switch asked {
+                case .success(let image)?:
                     return image
 
-                case .failure(let error):
-                    if case .capture(_, let reason) = error { refused = reason }
+                case .failure(let failure)?:
+                    refused = failure.reason
                     return nil
 
                 case nil:

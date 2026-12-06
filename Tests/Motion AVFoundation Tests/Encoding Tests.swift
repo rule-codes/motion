@@ -7,7 +7,7 @@
     import Test_Apple
     import Testing
 
-    @testable import Motion_Encoding
+    @testable import Motion_AVFoundation
 
     /// AVFoundation's readers and writers wait on CoreMedia's shared queues, and many at once in one process have
     /// waited there for good on a small machine, so these tests, and the suites nested in them, run one at a time.

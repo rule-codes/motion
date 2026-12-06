@@ -3,7 +3,7 @@
     public import Motion
     import Thread_Executor
     import Raster_CoreGraphics
-    import ScreenCaptureKit
+    import Motion_Screen_Capture
     public import SwiftUI
 
     extension Motion.Hosting {
@@ -30,7 +30,7 @@
     extension Motion.Hosting.Window {
         static var window: Sealed?
 
-        static var filter: SCContentFilter?
+        static var capture: Motion.Hosting.Capture?
 
         static var count = 0
 
@@ -60,7 +60,7 @@
         static func close() {
             window?.close()
             window = nil
-            filter = nil
+            capture = nil
         }
 
         static func turn() async {
@@ -103,9 +103,9 @@
         /// Pixels per point on the main screen.
         static var scale: Int { Int(NSScreen.main?.backingScaleFactor ?? 1) }
 
-        static func ready(width: Int, height: Int) async -> (Sealed, SCContentFilter)? {
+        static func ready(width: Int, height: Int) async -> (Sealed, Motion.Hosting.Capture)? {
             let size = NSSize(width: width / scale, height: height / scale + 1)
-            if let window, let filter, window.frame.size == size { return (window, filter) }
+            if let window, let capture, window.frame.size == size { return (window, capture) }
             close()
             _ = NSApplication.shared
             let window = Sealed(contentRect: NSRect(origin: .zero, size: size), styleMask: [.borderless], backing: .buffered, defer: false)
@@ -117,23 +117,15 @@
             window.level = NSWindow.Level(rawValue: Int(CGWindowLevelForKey(.desktopWindow)) - 1)
             window.orderFrontRegardless()
             await Executor.Timeout.pause(.milliseconds(200))
-            let asked = await Executor.Timeout.answer(within: limit) { @MainActor () async -> SCShareableContent? in
-                // swift-linter:disable:next do throws for typed catch
-                // REASON: SCShareableContent throws untyped; without the window's content the frame fails as nil.
-                do {
-                    return try await SCShareableContent.excludingDesktopWindows(false, onScreenWindowsOnly: false)
-                } catch {
-                    return nil
-                }
-            }
-            guard let content = asked.flatMap(\.self), let shared = content.windows.first(where: { $0.windowID == CGWindowID(window.windowNumber) }) else {
+            let number = window.windowNumber
+            let asked = await Executor.Timeout.answer(within: limit) { @MainActor in await Motion.Hosting.Capture.window(number) }
+            guard case .success(let capture)? = asked else {
                 window.close()
                 return nil
             }
-            let filter = SCContentFilter(desktopIndependentWindow: shared)
             self.window = window
-            self.filter = filter
-            return (window, filter)
+            self.capture = capture
+            return (window, capture)
         }
 
         /// The view drawn at `width` by `height` pixels, or nil when it cannot be captured.
@@ -146,7 +138,7 @@
             guard width % scale == 0, height % scale == 0, width >= 16 * scale else { return nil }
             await turn()
             defer { done() }
-            guard let (window, filter) = await ready(width: width, height: height) else { return nil }
+            guard let (window, capture) = await ready(width: width, height: height) else { return nil }
             count += 1
             let fence = digits(count)
             let cell = Double(width) / 16
@@ -168,24 +160,9 @@
             host.layoutSubtreeIfNeeded()
             host.display()
             CATransaction.flush()
-            let config = SCStreamConfiguration()
-            config.width = width
-            config.height = height + scale
-            config.showsCursor = false
-            config.ignoreShadowsSingleWindow = true
-            config.pixelFormat = kCVPixelFormatType_32BGRA
-            unsafe config.colorSpaceName = CGColorSpace.sRGB
             for _ in 0..<400 {
-                let asked = await Executor.Timeout.answer(within: limit) { @MainActor () async -> CGImage? in
-                    // swift-linter:disable:next do throws for typed catch
-                    // REASON: captureImage throws untyped; a frame that cannot be captured fails as nil.
-                    do {
-                        return try await SCScreenshotManager.captureImage(contentFilter: filter, configuration: config)
-                    } catch {
-                        return nil
-                    }
-                }
-                guard let image = asked.flatMap(\.self), let fenced = Raster<Pixel.BGRA>(image: image) else { return nil }
+                let asked = await Executor.Timeout.answer(within: limit) { @MainActor in await capture.image(width: width, height: height + scale) }
+                guard case .success(let image)? = asked, let fenced = Raster<Pixel.BGRA>(image: image) else { return nil }
                 let bytes = fenced.bytes
                 let row = (height + scale / 2) * width
                 let shown = (0..<16).map { index -> Int? in

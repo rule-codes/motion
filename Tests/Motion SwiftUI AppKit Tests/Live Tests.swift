@@ -3,7 +3,7 @@
     import CoreGraphics
     import Foundation
     import Motion
-    import Motion_Window
+    import Motion_SwiftUI_AppKit
     import SwiftUI
     import Test_Apple
     import Testing

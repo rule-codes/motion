@@ -9,7 +9,7 @@
     import Test_Apple
     import Testing
 
-    @testable import Motion_Encoding
+    @testable import Motion_AVFoundation
 
     extension `Encoding Tests` {
         /// AVFoundation's own readers stop when every thread of Swift's cooperative pool is busy (measured on macOS

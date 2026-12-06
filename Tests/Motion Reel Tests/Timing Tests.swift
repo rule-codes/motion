@@ -3,7 +3,7 @@
         import CoreVideo
         import Foundation
         import Motion
-        @testable import Motion_Encoding
+        @testable import Motion_AVFoundation
         import Motion_Reel
         import Picture
         import Picture_CPU

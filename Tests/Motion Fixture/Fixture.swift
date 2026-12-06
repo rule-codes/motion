@@ -2,7 +2,7 @@
     import AppKit
     import Motion
     import Clock_Interposed
-    import Motion_Window
+    import Motion_SwiftUI_AppKit
 
     enum Fixture {}
 

@@ -3,7 +3,7 @@
     import Motion
     import Motion_Picture
     #if Encoding && canImport(AVFoundation)
-        import Motion_Encoding
+        import Motion_AVFoundation
     #endif
     import Picture
     import Test_Apple

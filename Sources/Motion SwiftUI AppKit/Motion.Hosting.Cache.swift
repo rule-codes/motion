@@ -1,4 +1,4 @@
-#if canImport(AppKit)
+#if Window && canImport(AppKit)
     public import AppKit
     public import Motion
     import Raster_CoreGraphics

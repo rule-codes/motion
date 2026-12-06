@@ -7,7 +7,7 @@
     import Test_Apple
     import Testing
 
-    @testable import Motion_Encoding
+    @testable import Motion_AVFoundation
 
     extension `Encoding Tests` {
         /// The waits on AVFoundation, each with its limit on the wall clock.

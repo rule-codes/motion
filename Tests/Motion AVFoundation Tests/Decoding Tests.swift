@@ -2,7 +2,7 @@
     import AVFoundation
     import Foundation
     import Motion
-    import Motion_Encoding
+    import Motion_AVFoundation
     import Test_Apple
     import Testing
 

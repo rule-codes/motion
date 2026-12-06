@@ -4,7 +4,7 @@
     import Test_Apple
     import Testing
 
-    @testable import Motion_Window
+    @testable import Motion_SwiftUI_AppKit
 
     /// The hosts' waits, whose limits are swift-executors' `Executor.Timeout`: none of these needs the screen.
     @MainActor @Suite(.serialized, .timeLimit(.minutes(1)), .deadline(.seconds(120)))

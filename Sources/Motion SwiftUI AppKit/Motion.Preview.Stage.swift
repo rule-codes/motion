@@ -1,6 +1,7 @@
-#if Formatter && canImport(AppKit)
+#if Window && Formatter && canImport(AppKit)
     import AppKit
     import Motion
+    import Motion_Preview
     import Raster_CoreGraphics
     import Observation
     import SwiftUI

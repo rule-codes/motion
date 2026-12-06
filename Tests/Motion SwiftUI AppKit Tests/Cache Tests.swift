@@ -1,6 +1,6 @@
-#if canImport(AppKit)
+#if Window && canImport(AppKit)
     import Motion
-    import Motion_Cache
+    import Motion_SwiftUI_AppKit
     import SwiftUI
     import Test_Apple
     import Testing

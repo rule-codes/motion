@@ -3,7 +3,7 @@
     import Foundation
     import ITU_T_H_273
     import Motion
-    import Motion_Encoding
+    import Motion_AVFoundation
     import Signal
     import Test_Apple
     import Testing

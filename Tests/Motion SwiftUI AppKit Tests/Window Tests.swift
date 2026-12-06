@@ -8,7 +8,7 @@
     import Test_Apple
     import Testing
 
-    @testable import Motion_Window
+    @testable import Motion_SwiftUI_AppKit
 
     /// These tests capture the screen, so they run only where Screen Recording is granted.
     @MainActor

@@ -1,12 +1,11 @@
 #if Metal && canImport(Metal) && canImport(AVFoundation)
-    import CoreVideo
     import File_Cache
     import Hash
     import Metal
     import Picture_Store
     import Thread_Pool
     public import Motion
-    public import Motion_Encoding
+    public import Motion_AVFoundation
     public import Motion_Picture
     public import Picture
     public import Picture_Metal
@@ -156,7 +155,7 @@
                 } catch {
                     return .failure(.renderer(error, at: position))
                 }
-                frame = .buffer(buffer)
+                frame = buffer
                 if let key, let store = frames.store {
                     await keep(buffer, as: form, for: key, in: store)
                 }
@@ -217,27 +216,27 @@
 
         /// Keeps a buffer's frame in the store, on a task of its own.
         func keep(
-            _ buffer: CVReadOnlyPixelBuffer,
+            _ buffer: Motion.Encoding.Frame,
             as form: Motion.Hosting.Picture.Frames.Form<Raster<Pixel.BGRA>>,
             for key: File.Cache.Key,
             in store: Picture.Store
         ) {
-            let (width, height) = (Int(clamping: frames.width), Int(clamping: frames.height))
+            let (width, height) = (frames.width, frames.height)
             let pool = pool
             keeping.append(Task(priority: .utility) { await Self.kept(buffer, width: width, height: height, as: form, for: key, in: store, on: pool) })
         }
 
         @concurrent
         static func kept(
-            _ buffer: CVReadOnlyPixelBuffer,
-            width: Int,
-            height: Int,
+            _ buffer: Motion.Encoding.Frame,
+            width: Cardinal,
+            height: Cardinal,
             as form: Motion.Hosting.Picture.Frames.Form<Raster<Pixel.BGRA>>,
             for key: File.Cache.Key,
             in store: Picture.Store,
             on pool: Kernel.Thread.Pool
         ) async {
-            guard let raster = raster(of: buffer, width: width, height: height), let bytes = form.bytes(raster) else { return }
+            guard let raster = buffer.raster(width: width, height: height), let bytes = form.bytes(raster) else { return }
             do throws(File.Cache.Error) {
                 try await store.cache.keep(bytes, for: key, on: pool)
             } catch {}
@@ -246,49 +245,17 @@
         /// A texture over a pixel buffer's own memory, for the GPU to write, or nil where the buffer has no
         /// IOSurface or Metal cannot make one over it. Metal's `makeTexture` gives an existential texture.
         static func texture<Device: MTLDevice>(
-            over buffer: CVReadOnlyPixelBuffer,
+            over buffer: Motion.Encoding.Frame,
             width: Int,
             height: Int,
             on device: Device
-        ) -> (any MTLTexture)? {  // swiftlint:disable:this no_any_protocol_existential
+        ) -> (any MTLTexture)? {
             let descriptor = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .bgra8Unorm, width: width, height: height, mipmapped: false)
             descriptor.usage = [.shaderWrite]
             descriptor.storageMode = .shared
-            var texture: (any MTLTexture)?  // swiftlint:disable:this no_any_protocol_existential
-            buffer.withUnsafeBackingIOSurfaceIfPresent { surface in
-                texture = device.makeTexture(descriptor: descriptor, iosurface: surface, plane: 0)
-            }
-            return texture
-        }
-    }
-
-    extension Motion.Hosting.Picture.Frames.Buffers {
-        /// The encoded pixels a pixel buffer of 8-bit BGRA holds, read back by the CPU, or nil where its memory
-        /// cannot be read or is not that size.
-        static func raster(of buffer: CVReadOnlyPixelBuffer, width: Int, height: Int) -> Raster<Pixel.BGRA>? {
-            buffer.withUnsafeBuffer { (pixels: CVPixelBuffer) -> Raster<Pixel.BGRA>? in
-                guard CVPixelBufferGetWidth(pixels) == width, CVPixelBufferGetHeight(pixels) == height,
-                    CVPixelBufferLockBaseAddress(pixels, .readOnly) == kCVReturnSuccess
-                else { return nil }
-                defer { CVPixelBufferUnlockBaseAddress(pixels, .readOnly) }
-                guard let base = unsafe CVPixelBufferGetBaseAddress(pixels) else { return nil }
-                let stride = CVPixelBufferGetBytesPerRow(pixels)
-                let row = width * 4
-                let source = unsafe UnsafeRawBufferPointer(start: base, count: stride * height)
-                var bytes = [UInt8](repeating: 0, count: row * height)
-                bytes.withUnsafeMutableBytes { target in
-                    for line in (0..<height) {
-                        let from = line * stride
-                        unsafe UnsafeMutableRawBufferPointer(rebasing: target[(line * row)..<((line + 1) * row)])
-                            .copyMemory(from: UnsafeRawBufferPointer(rebasing: source[from..<(from + row)]))
-                    }
-                }
-                do throws(Pixel.BGRA.Error) {
-                    return try Raster(width: Cardinal(UInt(width)), height: Cardinal(UInt(height)), bytes: bytes.span.bytes)
-                } catch {
-                    return nil
-                }
-            }
+            return buffer.surface { surface in
+                device.makeTexture(descriptor: descriptor, iosurface: surface, plane: 0)
+            }.flatMap(\.self)
         }
     }
 #endif

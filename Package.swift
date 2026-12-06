@@ -13,9 +13,8 @@ let package = Package(
     ],
     products: [
         .library(name: "Motion", targets: ["Motion"]),
-        .library(name: "Motion Encoding", targets: ["Motion Encoding"]),
-        .library(name: "Motion Cache", targets: ["Motion Cache"]),
-        .library(name: "Motion Window", targets: ["Motion Window"]),
+        .library(name: "Motion AVFoundation", targets: ["Motion AVFoundation"]),
+        .library(name: "Motion SwiftUI AppKit", targets: ["Motion SwiftUI AppKit"]),
         .library(name: "Motion Preview", targets: ["Motion Preview"]),
         .library(name: "Motion Take File", targets: ["Motion Take File"]),
         .library(name: "Motion Picture", targets: ["Motion Picture"]),
@@ -26,8 +25,8 @@ let package = Package(
         .trait(name: "Timeline", description: "Motion Reel: a take cut on a timeline into frames, over Timeline"),
         .trait(name: "Picture", description: "Motion Picture: a take and its frames drawn as pictures of swift-picture"),
         .trait(name: "FileSystem", description: "Motion Take File: takes kept in files through swift-file-system"),
-        .trait(name: "Encoding", description: "Motion Encoding: movies written and read through AVFoundation, with their ITU-T H 273 colour signal"),
-        .trait(name: "Window", description: "Motion Window: views drawn through the window server, and a live view stepped frame by frame"),
+        .trait(name: "Encoding", description: "Motion AVFoundation: movies written and read through AVFoundation, with their ITU-T H 273 colour signal"),
+        .trait(name: "Window", description: "Motion SwiftUI AppKit: views drawn off screen or through the window server, a live view stepped frame by frame, and with Formatter a preview's window"),
         .trait(name: "Formatter", description: "Motion Preview: films played in a window while they are made"),
         .trait(name: "File", description: "Deprecated: renamed FileSystem", enabledTraits: ["FileSystem"]),
         .trait(name: "Preview", description: "Deprecated: renamed Formatter", enabledTraits: ["Formatter"]),
@@ -126,7 +125,7 @@ let package = Package(
             ]
         ),
         .target(
-            name: "Motion Encoding",
+            name: "Motion AVFoundation",
             dependencies: [
                 .target(name: "Motion"),
                 .product(name: "Pixel", package: "pixel"),
@@ -141,16 +140,15 @@ let package = Package(
             ]
         ),
         .target(
-            name: "Motion Cache",
-            dependencies: [
-                .target(name: "Motion"),
-                .product(name: "Raster CoreGraphics", package: "raster"),
-            ]
+            name: "Motion Screen Capture",
+            dependencies: [.target(name: "Motion")]
         ),
         .target(
-            name: "Motion Window",
+            name: "Motion SwiftUI AppKit",
             dependencies: [
                 .target(name: "Motion"),
+                .target(name: "Motion Preview"),
+                .target(name: "Motion Screen Capture"),
                 .product(name: "Raster CoreGraphics", package: "raster"),
                 .product(name: "Clock Interposed", package: "clock"),
                 .product(name: "Thread Executor", package: "thread"),
@@ -161,16 +159,14 @@ let package = Package(
             dependencies: [
                 .target(name: "Motion"),
                 .product(name: "Formatter", package: "formatter"),
-                .product(name: "Raster CoreGraphics", package: "raster", condition: .when(platforms: [.macOS])),
             ]
         ),
         .executableTarget(
             name: "Motion Fixture",
             dependencies: [
                 .target(name: "Motion"),
-                .target(name: "Motion Cache"),
+                .target(name: "Motion SwiftUI AppKit"),
                 .product(name: "Clock Interposed", package: "clock"),
-                .target(name: "Motion Window"),
             ],
             path: "Tests/Motion Fixture"
         ),
@@ -195,7 +191,7 @@ let package = Package(
                 .product(name: "Path Foundation Integration", package: "path"),
                 .target(name: "Motion"),
                 .target(name: "Motion Picture"),
-                .target(name: "Motion Encoding"),
+                .target(name: "Motion AVFoundation"),
                 .product(name: "Picture", package: "picture"),
                 .product(name: "Picture CPU", package: "picture"),
                 .product(name: "Picture Drawing", package: "picture"),
@@ -216,7 +212,7 @@ let package = Package(
             ]
         ),
         .testTarget(
-            name: "Motion Encoding Tests",
+            name: "Motion AVFoundation Tests",
             dependencies: [
                 .product(name: "Lock", package: "lock"),
                 .product(name: "Test Apple", package: "test"),
@@ -225,18 +221,10 @@ let package = Package(
                 .product(name: "Path", package: "path"),
                 .product(name: "Path Foundation Integration", package: "path"),
                 .target(name: "Motion"),
-                .target(name: "Motion Encoding"),
+                .target(name: "Motion AVFoundation"),
                 .product(name: "Raster CoreGraphics", package: "raster"),
                 .product(name: "Signal", package: "signal"),
                 .product(name: "ITU-T H 273", package: "itu-t-h-273"),
-            ]
-        ),
-        .testTarget(
-            name: "Motion Cache Tests",
-            dependencies: [
-                .product(name: "Test Apple", package: "test"),
-                .target(name: "Motion"),
-                .target(name: "Motion Cache"),
             ]
         ),
         .testTarget(
@@ -247,13 +235,13 @@ let package = Package(
             ]
         ),
         .testTarget(
-            name: "Motion Window Tests",
+            name: "Motion SwiftUI AppKit Tests",
             dependencies: [
                 .product(name: "Test Apple", package: "test"),
                 .product(name: "Clock Interposed Interposition", package: "clock"),
                 .product(name: "Clock Interposed", package: "clock"),
                 .target(name: "Motion"),
-                .target(name: "Motion Window"),
+                .target(name: "Motion SwiftUI AppKit"),
                 .target(name: "Motion Fixture"),
                 .product(name: "Raster CoreGraphics", package: "raster"),
             ]
@@ -283,8 +271,9 @@ let package = Package(
                 .target(name: "Motion Reel"),
                 .target(name: "Motion"),
                 .target(name: "Motion Picture"),
-                .target(name: "Motion Encoding", condition: .when(platforms: [.macOS, .iOS, .tvOS, .visionOS])),
+                .target(name: "Motion AVFoundation", condition: .when(platforms: [.macOS, .iOS, .tvOS, .visionOS])),
                 .product(name: "Picture Metal", package: "picture", condition: .when(platforms: [.macOS, .iOS, .tvOS, .visionOS])),
+                .product(name: "Picture", package: "picture"),
                 .product(name: "Picture Store", package: "picture"),
                 .product(name: "File Cache", package: "file-cache"),
                 .product(name: "Thread Pool", package: "thread"),
@@ -304,7 +293,7 @@ let package = Package(
                 .target(name: "Motion Reel"),
                 .target(name: "Motion Picture"),
                 .target(name: "Motion Take File"),
-                .target(name: "Motion Encoding"),
+                .target(name: "Motion AVFoundation"),
                 .target(name: "Motion Reel Metal", condition: .when(platforms: [.macOS, .iOS, .tvOS, .visionOS])),
                 .product(name: "Picture", package: "picture"),
                 .product(name: "Picture Coder", package: "picture"),

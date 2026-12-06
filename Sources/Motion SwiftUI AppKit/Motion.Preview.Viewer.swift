@@ -1,5 +1,6 @@
-#if Formatter && canImport(AppKit)
+#if Window && Formatter && canImport(AppKit)
     import Motion
+    import Motion_Preview
     import SwiftUI
 
     extension Motion.Preview {

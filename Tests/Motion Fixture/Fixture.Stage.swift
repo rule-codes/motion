@@ -1,8 +1,7 @@
 #if Window && canImport(AppKit)
     import AppKit
     import Motion
-    import Motion_Cache
-    import Motion_Window
+    import Motion_SwiftUI_AppKit
     import Observation
     import QuartzCore
     import SwiftUI

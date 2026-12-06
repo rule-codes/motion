@@ -7,7 +7,7 @@
         import Test_Apple
         import Testing
 
-        @testable import Motion_Encoding
+        @testable import Motion_AVFoundation
 
         extension `Encoding Tests` {
             /// Frames written with a sound laid under them in one call, as a film's movie with its music is.
