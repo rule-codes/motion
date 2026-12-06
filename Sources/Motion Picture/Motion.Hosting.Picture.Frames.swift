@@ -8,7 +8,7 @@
     public import Picture_Store
     public import Pixel
     public import File_Cache
-    import Thread_Pool
+    import Thread
 
     extension Motion.Hosting.Picture {
         /// The frames of a motion as pictures, drawn several at a time through one answer to "draw this picture",

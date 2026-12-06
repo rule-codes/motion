@@ -1,20 +1,20 @@
 #if Encoding && canImport(AVFoundation)
     import AVFoundation
-    import Thread_Executor
+    import Thread
     import Motion
 
     extension Motion.Encoding.Wait {
         /// One of AVFoundation's objects that is used a call at a time, held on a thread of its own, a
-        /// `Kernel.Thread.Executor` of swift-executors: a reader's provider, a writer's receiver, a writer. Its calls
+        /// `Thread.Executor` of swift-executors: a reader's provider, a writer's receiver, a writer. Its calls
         /// run on that thread, one at a time and never concurrently, as AVFoundation asks; a call left behind past
         /// its limit keeps that thread, and the object is asked nothing more.
         actor Held<Value> {
             let value: Value
-            nonisolated let executor: Kernel.Thread.Executor
+            nonisolated let executor: Thread.Executor
 
             init(_ value: sending Value) {
                 self.value = value
-                self.executor = Kernel.Thread.Executor()
+                self.executor = Thread.Executor()
             }
         }
     }

@@ -6,7 +6,7 @@
 
     @testable import Motion_SwiftUI_AppKit
 
-    /// The hosts' waits, whose limits are swift-executors' `Executor.Timeout`: none of these needs the screen.
+    /// The hosts' waits, whose limits are swift-executors' `Thread.Timeout`: none of these needs the screen.
     @MainActor @Suite(.serialized, .timeLimit(.minutes(1)), .deadline(.seconds(120)))
     struct `Wait Tests` {
         @Test func `a capture that throws ends the frame there, with what it threw, and no further capture is taken`() async {

@@ -2,7 +2,7 @@
     import AVFoundation
     import Clock_Concurrency
     import Dispatch
-    import Thread_Executor
+    import Thread
     import Foundation
     import Motion
     import Lock
@@ -53,7 +53,7 @@
                 arriving seconds: Double? = nil,
                 waiting: @escaping @Sendable (DispatchSemaphore) async -> Outcome
             ) async -> (blocked: Int, outcome: Outcome) {
-                await withTaskExecutorPreference(Kernel.Thread.Executor()) {
+                await withTaskExecutorPreference(Thread.Executor()) {
                     let width = ProcessInfo.processInfo.activeProcessorCount
                     let (arrived, release, done) = (DispatchSemaphore(value: 0), DispatchSemaphore(value: 0), DispatchSemaphore(value: 0))
                     return await withDiscardingTaskGroup { group in
@@ -64,7 +64,7 @@
                             }
                         }
                         let blocked = seconds.map { Self.count(arrived, width, within: $0) } ?? Self.all(arrived, width)
-                        group.addTask(executorPreference: Kernel.Thread.Executor()) {
+                        group.addTask(executorPreference: Thread.Executor()) {
                             await work()
                             done.signal()
                         }
@@ -109,7 +109,7 @@
                     do {
                         try await Motion.Encoding.Wait.$clock.withValue(clock) {
                             try await Motion.Encoding.Wait.$limit.withValue(.milliseconds(200)) {
-                                _ = try await Motion.Encoding.Wait.answer("a sample", on: Kernel.Thread.Executor()) {
+                                _ = try await Motion.Encoding.Wait.answer("a sample", on: Thread.Executor()) {
                                     Self.block(held)
                                     return 7
                                 }

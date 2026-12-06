@@ -106,7 +106,7 @@ let package = Package(
                 .product(name: "Matrix", package: "matrix"),
                 .product(name: "Vector", package: "vector"),
                 .product(name: "File Cache", package: "file-cache"),
-                .product(name: "Thread Pool", package: "thread"),
+                .product(name: "Thread", package: "thread"),
                 .product(name: "Hash", package: "hash"),
                 .product(name: "Witnesses", package: "witnesses"),
                 .product(name: "IETF RFC 1951", package: "ietf-rfc-1951"),
@@ -131,7 +131,7 @@ let package = Package(
                 .product(name: "Pixel", package: "pixel"),
                 .product(name: "Raster Pixel", package: "raster"),
                 .product(name: "ITU-T H 273", package: "itu-t-h-273"),
-                .product(name: "Thread Executor", package: "thread"),
+                .product(name: "Thread", package: "thread"),
                 .product(name: "Clock Concurrency", package: "clock"),
                 .product(name: "Path", package: "path"),
                 .product(name: "Path Foundation Integration", package: "path"),
@@ -151,7 +151,7 @@ let package = Package(
                 .target(name: "Motion Screen Capture"),
                 .product(name: "Raster CoreGraphics", package: "raster"),
                 .product(name: "Clock Interposed", package: "clock"),
-                .product(name: "Thread Executor", package: "thread"),
+                .product(name: "Thread", package: "thread"),
             ]
         ),
         .target(
@@ -216,7 +216,7 @@ let package = Package(
             dependencies: [
                 .product(name: "Lock", package: "lock"),
                 .product(name: "Test Apple", package: "test"),
-                .product(name: "Thread Executor", package: "thread"),
+                .product(name: "Thread", package: "thread"),
                 .product(name: "Clock Concurrency", package: "clock"),
                 .product(name: "Path", package: "path"),
                 .product(name: "Path Foundation Integration", package: "path"),
@@ -276,7 +276,7 @@ let package = Package(
                 .product(name: "Picture", package: "picture"),
                 .product(name: "Picture Store", package: "picture"),
                 .product(name: "File Cache", package: "file-cache"),
-                .product(name: "Thread Pool", package: "thread"),
+                .product(name: "Thread", package: "thread"),
                 .product(name: "Hash", package: "hash"),
             ],
             path: "Sources/Motion Reel Metal"

@@ -1,7 +1,7 @@
 #if Encoding && canImport(AVFoundation)
     import AVFoundation
     import Dispatch
-    import Thread_Executor
+    import Thread
     import Foundation
     import Motion
     import Test_Apple
@@ -31,7 +31,7 @@
             @Test func `an answer within the limit is given, and the wait ends with it, not with the limit`() async throws {
                 let clock = ContinuousClock()
                 let start = clock.now
-                let answer = try await Motion.Encoding.Wait.answer("seven", on: Kernel.Thread.Executor()) { 7 }
+                let answer = try await Motion.Encoding.Wait.answer("seven", on: Thread.Executor()) { 7 }
                 #expect(answer == 7)
                 #expect(clock.now - start < .seconds(5))
             }
@@ -45,7 +45,7 @@
                     try await Motion.Encoding.Wait.$limit.withValue(.milliseconds(150)) {
                         try await Motion.Encoding.Wait.answer(
                             "a sample",
-                            on: Kernel.Thread.Executor(),
+                            on: Thread.Executor(),
                             stop: { stopped.signal() },
                             {
                                 Self.block(held)
@@ -64,7 +64,7 @@
                 let started = DispatchSemaphore(value: 0)
                 await #expect(throws: Motion.Encoding.Error.unanswered("a load did not come within 0.0 seconds")) {
                     try await Motion.Encoding.Wait.$limit.withValue(.zero) {
-                        try await Motion.Encoding.Wait.answer("a load", on: Kernel.Thread.Executor()) { started.signal() }
+                        try await Motion.Encoding.Wait.answer("a load", on: Thread.Executor()) { started.signal() }
                     }
                 }
                 #expect(!Self.signalled(started, within: 0.2))

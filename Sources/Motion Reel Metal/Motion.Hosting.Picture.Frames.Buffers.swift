@@ -3,7 +3,7 @@
     import Hash
     import Metal
     import Picture_Store
-    import Thread_Pool
+    import Thread
     public import Motion
     public import Motion_AVFoundation
     public import Motion_Picture
@@ -45,7 +45,7 @@
             var keeping: [Task<Void, Never>] = []
 
             /// The threads the store's files are read and written on.
-            let pool = Kernel.Thread.Pool.shared
+            let pool = Thread.Pool.shared
 
             init(context: Picture.Renderer.Metal.Owner, frames: Motion.Hosting.Picture.Frames, count: Int, ahead: Int) {
                 self.context = context
@@ -234,7 +234,7 @@
             as form: Motion.Hosting.Picture.Frames.Form<Raster<Pixel.BGRA>>,
             for key: File.Cache.Key,
             in store: Picture.Store,
-            on pool: Kernel.Thread.Pool
+            on pool: Thread.Pool
         ) async {
             guard let raster = buffer.raster(width: width, height: height), let bytes = form.bytes(raster) else { return }
             do throws(File.Cache.Error) {

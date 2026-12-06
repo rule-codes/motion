@@ -1,14 +1,14 @@
 #if Encoding && canImport(AVFoundation)
     import AVFoundation
     import Clock_Concurrency
-    import Thread_Executor
+    import Thread
     import Motion
 
     extension Motion.Encoding {
         /// The waits on AVFoundation: for a load, for a reader's next sample, for a writer to take one, for an
         /// export to move on. AVFoundation may never answer one: a reader's next sample blocks its thread until the
         /// file's bytes come and a decoder answers. So every wait has a limit, on the wall clock, kept by
-        /// swift-executors' `Executor.Timeout`, and past it the work fails with `.unanswered`, naming what it waited
+        /// swift-executors' `Thread.Timeout`, and past it the work fails with `.unanswered`, naming what it waited
         /// for.
         enum Wait {}
     }
@@ -18,7 +18,7 @@
         /// and seconds on a machine whose every core is busy; one that has not come by now is not coming.
         @TaskLocal static var limit: Swift.Duration = .seconds(120)
 
-        /// The clock `answer` keeps its limit on. Nil, the default, is the wall clock, kept by `Executor.Timeout`'s
+        /// The clock `answer` keeps its limit on. Nil, the default, is the wall clock, kept by `Thread.Timeout`'s
         /// dispatch timer; a test gives a clock it moves itself. Loads and exports keep the wall clock. It is an
         /// existential because a task-local holds one value, never a generic.
         @TaskLocal static var clock: (any Clock.Nonsending<Swift.Duration>)? = nil
@@ -32,7 +32,7 @@
         /// what it gives later is dropped. A limit of no time fails at once and starts nothing.
         static func answer<Answer: Sendable>(
             _ what: Swift.String,
-            on executor: Kernel.Thread.Executor,
+            on executor: Thread.Executor,
             stop: (@Sendable () -> Void)? = nil,
             _ operation: @escaping @Sendable () async throws(Motion.Encoding.Error) -> Answer
         ) async throws(Motion.Encoding.Error) -> Answer {
@@ -46,9 +46,9 @@
             }
             let answered =
                 if let clock {
-                    await Executor.Timeout.answer(within: limit, clock: clock, on: executor, expired: stop, answering)
+                    await Thread.Timeout.answer(within: limit, clock: clock, on: executor, expired: stop, answering)
                 } else {
-                    await Executor.Timeout.answer(within: limit, on: executor, expired: stop, answering)
+                    await Thread.Timeout.answer(within: limit, on: executor, expired: stop, answering)
                 }
             guard let answered else { throw .unanswered("\(what) did not come within \(limit)") }
             return try answered.get()
@@ -70,7 +70,7 @@
                 stop()
                 throw late
             }
-            let timer = Executor.Timeout.Timer(after: limit, stop)
+            let timer = Thread.Timeout.Timer(after: limit, stop)
             do throws(Motion.Encoding.Error) {
                 let answer = try await operation()
                 guard timer.cancel() else { throw late }
@@ -102,7 +102,7 @@
             guard limit > .zero else { throw late }
             let states = session.states(updateInterval: 0.1)
             let (events, posting) = AsyncStream<Progress>.makeStream()
-            let exporting = Task(executorPreference: Kernel.Thread.Executor()) {
+            let exporting = Task(executorPreference: Thread.Executor()) {
                 do throws(Motion.Encoding.Error) {
                     try await Motion.Encoding.framework(failing: Motion.Encoding.Error.writer) { try await session.export(to: url, as: .mp4) }
                     posting.yield(.ended(.success(())))
@@ -111,7 +111,7 @@
                 }
                 posting.finish()
             }
-            let watching = Task(executorPreference: Kernel.Thread.Executor()) {
+            let watching = Task(executorPreference: Thread.Executor()) {
                 var last: Swift.String?
                 for await state in states {
                     let now =
@@ -129,7 +129,7 @@
             defer { watching.cancel() }
             let next = Progress.Next(events)
             while true {
-                let event = await Executor.Timeout.answer(within: limit, expired: { exporting.cancel() }, { await next() })
+                let event = await Thread.Timeout.answer(within: limit, expired: { exporting.cancel() }, { await next() })
                 switch event {
                 case .some(.some(.ended(let result))): return try result.get()
                 case .some(.some(.moved)): continue
