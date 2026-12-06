@@ -139,7 +139,7 @@
                 let clock = ContinuousClock()
                 let start = clock.now
                 try await withThrowingTaskGroup(of: Cardinal.self) { group in
-                    (0..<reads).forEach { _ in
+                    for _ in (0..<reads) {
                         group.addTask { try await Motion.Encoding.read(movie.file) { _, _ in } }
                     }
                     group.addTask {

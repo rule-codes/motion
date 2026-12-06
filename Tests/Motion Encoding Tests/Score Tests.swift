@@ -18,7 +18,7 @@
                 let buffer = try #require(AVAudioPCMBuffer(pcmFormat: format, frameCapacity: AVAudioFrameCount(count)))
                 buffer.frameLength = AVAudioFrameCount(count)
                 guard let channels = unsafe buffer.floatChannelData else { throw CancellationError() }
-                (0..<count).forEach { sample in
+                for sample in (0..<count) {
                     let level = Float(0.5 * sin(2 * Double.pi * 440 * Double(sample) / 48_000))
                     unsafe channels[0][sample] = level
                     unsafe channels[1][sample] = level
@@ -131,11 +131,11 @@
             /// a scale meets both smooth colour and hard edges, among them the edges of the picture.
             static func barred(_ index: Ordinal, width: Int, height: Int) -> Raster<Pixel.BGRA>? {
                 guard var bytes = `Encoding Tests`.gradient(index, width: width, height: height)?.bytes else { return nil }
-                (0..<height).forEach { y in
-                    (0..<width).forEach { x in
-                        guard x % 40 < 4 || y % 40 < 4 else { return }
+                for y in (0..<height) {
+                    for x in (0..<width) {
+                        guard x % 40 < 4 || y % 40 < 4 else { continue }
                         let at = (y * width + x) * 4
-                        (0..<3).forEach { bytes[at + $0] /= 4 }
+                        for element in (0..<3) { bytes[at + element] /= 4 }
                     }
                 }
                 do throws(Pixel.BGRA.Error) {
@@ -163,11 +163,11 @@
                 let (width, height) = (Int(clamping: a.width), Int(clamping: a.height))
                 let (p, q) = (a.bytes, b.bytes)
                 var (sum, count) = (0.0, 0.0)
-                (0..<height).forEach { y in
-                    (0..<width).forEach { x in
-                        guard x < ring || y < ring || x >= width - ring || y >= height - ring else { return }
+                for y in (0..<height) {
+                    for x in (0..<width) {
+                        guard x < ring || y < ring || x >= width - ring || y >= height - ring else { continue }
                         let at = (y * width + x) * 4
-                        (0..<3).forEach { c in
+                        for c in (0..<3) {
                             let d = Double(Int(p[at + c]) - Int(q[at + c]))
                             sum += d * d
                         }

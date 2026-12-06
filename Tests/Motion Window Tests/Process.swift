@@ -43,9 +43,9 @@
             process.waitUntilExit()
             var lines: [String: [String]] = ["status": ["\(process.terminationReason == .exit ? "exit" : "signal") \(process.terminationStatus)"]]
             if !complaint.isEmpty { lines["stderr"] = [String(complaint.prefix(600))] }
-            output.split(separator: "\n").forEach { line in
+            for line in output.split(separator: "\n") {
                 let parts = line.split(separator: "=", maxSplits: 1)
-                guard parts.count == 2 else { return }
+                guard parts.count == 2 else { continue }
                 lines[String(parts[0]), default: []].append(String(parts[1]))
             }
             return lines

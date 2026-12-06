@@ -277,7 +277,7 @@
                 let source = unsafe UnsafeRawBufferPointer(start: base, count: stride * height)
                 var bytes = [UInt8](repeating: 0, count: row * height)
                 bytes.withUnsafeMutableBytes { target in
-                    (0..<height).forEach { line in
+                    for line in (0..<height) {
                         let from = line * stride
                         unsafe UnsafeMutableRawBufferPointer(rebasing: target[(line * row)..<((line + 1) * row)])
                             .copyMemory(from: UnsafeRawBufferPointer(rebasing: source[from..<(from + row)]))

@@ -47,7 +47,7 @@ import Testing
     @Test func `an instant shows the frame at the take's rate index of it, and none before zero or from the end on`() throws {
         let take = try Motion.Take((0..<4).map { try Self.raster(width: 2, height: 2, seed: $0) }, rate: .ntsc)
         let rate = Rate.ntsc
-        (0..<4).forEach { k in
+        for k in (0..<4) {
             #expect(take.position(at: rate.start(of: Integer(k))) == Ordinal(UInt(k)))
             #expect(take.position(at: rate.centre(of: Integer(k))) == Ordinal(UInt(k)))
             #expect(take.frame(at: rate.centre(of: Integer(k))) == take.frames[k])
@@ -75,7 +75,7 @@ import Testing
         #expect(take.position(at: 1000, outside: .extend) == 3)
         #expect(take.frame(at: rate.start(of: 4), outside: .extend) == take.frames[3])
         #expect(take.frame(at: before, outside: .extend) == take.frames[0])
-        (0..<4).forEach { k in
+        for k in (0..<4) {
             #expect(take.position(at: rate.centre(of: Integer(k)), outside: .extend) == Ordinal(UInt(k)))
         }
         let empty = try Motion.Take([Raster<Pixel.BGRA>](), rate: .ntsc)
@@ -196,10 +196,10 @@ import Testing
 
     @Test func `bytes cut short anywhere after the signature fail as truncated, and before it as foreign`() throws {
         let bytes = try Self.repeated().written()
-        (0..<8).forEach { length in
+        for length in (0..<8) {
             #expect(throws: Motion.Take.Error.foreign) { try Motion.Take(written: Array(bytes.prefix(length))) }
         }
-        (8..<bytes.count).forEach { length in
+        for length in (8..<bytes.count) {
             #expect(throws: Motion.Take.Error.truncated) { try Motion.Take(written: Array(bytes.prefix(length))) }
         }
     }

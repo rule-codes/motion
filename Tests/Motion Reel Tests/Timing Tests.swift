@@ -164,7 +164,7 @@
                 let stride = CVPixelBufferGetBytesPerRow(pixels)
                 if let base = unsafe CVPixelBufferGetBaseAddress(pixels) {
                     rasters[0].pixels.withUnsafeBytes { source in
-                        (0..<1080).forEach { row in
+                        for row in (0..<1080) {
                             unsafe (base + row * stride).copyMemory(from: source.baseAddress! + row * 7680, byteCount: 7680)
                         }
                     }

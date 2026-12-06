@@ -215,7 +215,7 @@
                         unsafe UnsafeMutableRawBufferPointer(rebasing: plane.bytes[0..<source.count]).copyMemory(from: source)
                         return
                     }
-                    (0..<rows).forEach { line in
+                    for line in (0..<rows) {
                         let start = line * row
                         unsafe UnsafeMutableRawBufferPointer(rebasing: plane.bytes[(line * stride)..<(line * stride + row)])
                             .copyMemory(from: UnsafeRawBufferPointer(rebasing: source[start..<(start + row)]))
@@ -420,7 +420,7 @@
                 let (pictureReceiver, soundReceiver) = (writer.inputReceiver(for: copied), writer.inputReceiver(for: encoded))
                 let stop: @Sendable () -> Void = { [sounds] in
                     movie.cancelLoading()
-                    sounds.forEach { $0.cancelLoading() }
+                    for element in sounds { element.cancelLoading() }
                 }
                 try reader.start()
                 try writer.start()

@@ -93,11 +93,14 @@
             let picture: Picture = [Self.rectangle(0.25, 0.5, 2.5, 1.75, Picture.Color(red: 0.2, green: 0.6, blue: 0.9, alpha: 0.7))]
             #expect(try Motion.Hosting.Picture.raster(picture, width: 4, height: 3) == Motion.Hosting.Picture.raster(picture, width: 4, height: 3))
             #expect(throws: Picture.Renderer.Error.absent) {
-                try Witness.Context.with({
-                    $0[Picture.Renderer.self] = .absent
-                }, operation: { () throws(Picture.Renderer.Error) in
-                    _ = try Motion.Hosting.Picture.raster(picture, width: 4, height: 3)
-                })
+                try Witness.Context.with(
+                    {
+                        $0[Picture.Renderer.self] = .absent
+                    },
+                    operation: { () throws(Picture.Renderer.Error) in
+                        _ = try Motion.Hosting.Picture.raster(picture, width: 4, height: 3)
+                    }
+                )
             }
             #expect(try Motion.Hosting.Picture.raster(picture, width: 4, height: 3).width == 4)
         }

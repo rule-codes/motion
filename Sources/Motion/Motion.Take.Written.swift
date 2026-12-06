@@ -1,9 +1,9 @@
 import Binary
 public import Byte
 import FIPS_180_4
+import IETF_RFC_1951
 import Integer
 import Pixel
-import IETF_RFC_1951
 import Raster_Pixel
 import Rate
 

@@ -15,8 +15,8 @@
         static func gradient(_ index: Ordinal, width: Int = 320, height: Int = 180) -> Raster<Pixel.BGRA>? {
             let shift = (Int(exactly: index) ?? 0) * 8
             var bytes = [UInt8](repeating: 255, count: width * height * 4)
-            (0..<height).forEach { y in
-                (0..<width).forEach { x in
+            for y in (0..<height) {
+                for x in (0..<width) {
                     let at = (y * width + x) * 4
                     bytes[at] = UInt8(x * 255 / width)
                     bytes[at + 1] = UInt8((y * 200 / height + shift) % 256)
