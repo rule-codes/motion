@@ -16,7 +16,8 @@
         @Suite(.deadline(.seconds(180)), .scratch) struct `Buffers Tests` {
             /// The pixels of a frame handed to the encoder, read back from its buffer when the GPU drew into one.
             static func raster(_ frame: Motion.Encoding.Frame?, width: Int, height: Int) throws -> Raster<Pixel.BGRA> {
-                try #require(try #require(frame).raster(width: Cardinal(UInt(width)), height: Cardinal(UInt(height))))
+                let frame = try #require(frame)
+                return try #require(frame.raster(width: Cardinal(UInt(width)), height: Cardinal(UInt(height))))
             }
 
             @Test func `a frame the GPU drew is kept in the store and read back from it as it was drawn`() async throws {

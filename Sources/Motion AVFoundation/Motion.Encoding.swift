@@ -62,7 +62,7 @@
         /// waits for its next sample by blocking the thread that asks; asked on the cooperative pool, as many
         /// readers as the pool has threads held all of it, and work they waited on that needed the pool never ran.
         static func reading<T, Failure: Swift.Error>(_ body: () async throws(Failure) -> T) async throws(Failure) -> T {
-            try await withTaskExecutorPreference(POSIX.Thread.Executor(), operation: body)
+            try await withTaskExecutorPreference(Thread::Thread.Executor(), operation: body)
         }
 
         /// Four bits per pixel per second, stopping at the largest count.

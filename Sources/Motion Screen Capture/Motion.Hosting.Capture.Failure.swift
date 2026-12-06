@@ -1,5 +1,5 @@
 #if Window && canImport(ScreenCaptureKit)
-    package import Motion
+    import Motion
 
     extension Motion.Hosting.Capture {
         /// Why ScreenCaptureKit gave no window or no capture, in its own words or ours.

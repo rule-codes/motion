@@ -177,8 +177,9 @@
         func capture(_ frame: Ordinal, number: Int) async throws(Error) -> Raster<Pixel.BGRA> {
             var refused = "it never showed its fence"
             let (screen, limit) = (screen, Motion.Hosting.Window.limit)
+            let (wide, tall) = (width, height + scale)
             return try await Self.settled(frame, number: number, width: width, height: height, scale: scale, between: .milliseconds(50)) { () async throws(Error) -> CGImage? in
-                let asked = await Thread::Thread.Timeout.answer(within: limit) { @MainActor in await screen.image(width: width, height: height + scale) }
+                let asked = await Thread::Thread.Timeout.answer(within: limit) { @MainActor in await screen.image(width: wide, height: tall) }
                 switch asked {
                 case .success(let image)?:
                     return image
