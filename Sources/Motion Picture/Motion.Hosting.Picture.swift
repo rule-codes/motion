@@ -3,13 +3,13 @@
     public import Picture
     import Picture_CPU
     public import Pixel
-    import Witnesses
+    import Dependency
 
     extension Motion.Hosting {
         /// Draws a picture, where the other hosts draw a view.
         ///
-        /// It asks the renderer in the current `Witness.Context` to draw, which is `Picture.Renderer.cpu`
-        /// unless the caller set another with `withWitnesses`. It needs no window, no screen and no
+        /// It asks the renderer in the current `Dependency.Scope` to draw, which is `Picture.Renderer.cpu`
+        /// unless the caller set another with `Dependency.Scope.with`. It needs no window, no screen and no
         /// permission, and it holds no state, so frames can be drawn on any thread and in any order.
         public enum Picture {}
     }
@@ -27,7 +27,7 @@
             over background: Picture::Picture.Color = .black
         ) throws(Picture::Picture.Renderer.Error) -> Raster<Pixel::Pixel.BGRA> {
             var drawn = Raster<Picture::Picture.Pixel>(width: width, height: height, repeating: background.pixel)
-            try Witness.Context[Picture::Picture.Renderer.self].render(picture, into: &drawn)
+            try Dependency.Scope[Picture::Picture.Renderer.self].render(picture, into: &drawn)
             return drawn.map { pixel in Pixel::Pixel.BGRA(pixel) }
         }
     }

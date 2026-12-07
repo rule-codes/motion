@@ -8,7 +8,7 @@
     import Picture
     import Test_Apple
     import Testing
-    import Witnesses
+    import Dependency
 
     @Suite(.deadline(.seconds(180)), .scratch) struct `Picture Tests` {
         static func rectangle(_ x: Double, _ y: Double, _ width: Double, _ height: Double, _ color: Picture.Color) -> Picture.Element {
@@ -93,7 +93,7 @@
             let picture: Picture = [Self.rectangle(0.25, 0.5, 2.5, 1.75, Picture.Color(red: 0.2, green: 0.6, blue: 0.9, alpha: 0.7))]
             #expect(try Motion.Hosting.Picture.raster(picture, width: 4, height: 3) == Motion.Hosting.Picture.raster(picture, width: 4, height: 3))
             #expect(throws: Picture.Renderer.Error.absent) {
-                try Witness.Context.with(
+                try Dependency.Scope.with(
                     {
                         $0[Picture.Renderer.self] = .absent
                     },

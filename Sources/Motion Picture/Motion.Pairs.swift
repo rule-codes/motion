@@ -4,7 +4,7 @@
     import Picture_CPU
     import Picture_PNG
     import Pixel
-    import Witnesses
+    import Dependency
 
     extension Motion {
         /// Sheets that set two films side by side at the same instants: each pair a frame of the reference on the
@@ -97,7 +97,7 @@
             var row = Raster<Picture::Picture.Pixel>(width: frames.width, height: label.height, repeating: fill.pixel)
             let written = try label.picture(of: pair.time)
             do throws(Picture::Picture.Renderer.Error) {
-                try Witness.Context[Picture::Picture.Renderer.self].render(written, into: &row)
+                try Dependency.Scope[Picture::Picture.Renderer.self].render(written, into: &row)
             } catch {
                 throw .renderer(error)
             }
