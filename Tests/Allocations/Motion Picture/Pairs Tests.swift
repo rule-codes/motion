@@ -1,0 +1,44 @@
+#if (os(macOS) || os(Linux)) && !DEBUG
+    import Benchmark
+    import Motion_Picture
+    import Testing
+
+    extension Allocations {
+        static let pairsTime = Rational(1)
+        static let pairs = Motion.Pairs(width: 4, height: 2, columns: 2, gap: 1)
+        static let pairsPairs = [Motion.Pairs.Pair(time: .zero, reference: pictureRaster, other: nil)]
+
+        @Test
+        func `Motion.Pairs.init(width:height:columns:gap:fill:label:) allocates nothing`() {
+            Self.record("Motion.Pairs.init(width:height:columns:gap:fill:label:)", expected: 0) { Benchmark.consume(Motion.Pairs(width: 4, height: 2)) }
+        }
+
+        @Test
+        func `Motion.Pairs.Pair.init(time:reference:other:) allocates nothing`() {
+            Self.record("Motion.Pairs.Pair.init(time:reference:other:)", expected: 0) { Benchmark.consume(Motion.Pairs.Pair(time: Self.pairsTime, reference: Self.pictureRaster, other: nil)) }
+        }
+
+        @Test
+        func `Motion.Pairs.Label.init(font:size:color:) allocates nothing`() {
+            Self.record("Motion.Pairs.Label.init(font:size:color:)", expected: 0) { Benchmark.consume(Motion.Pairs.Label(font: Self.pictureCoded)) }
+        }
+
+        @Test
+        func `Motion.Pairs.instants(every:before:count:) makes the sheets of instants`() {
+            // CEILING: the instants and each sheet's array.
+            Self.record("Motion.Pairs.instants(every:before:count:)", expected: 67) { Benchmark.consume(Motion.Pairs.instants(every: Rational(1), before: Rational(4), count: 2)) }
+        }
+
+        @Test
+        func `Motion.Pairs.sheet(_:) lays out the pairs`() {
+            // CEILING: each frame resampled, each pair tiled, and the sheet.
+            Self.record("Motion.Pairs.sheet(_:)", expected: 31) { Benchmark.consume(try? Self.pairs.sheet(Self.pairsPairs)) }
+        }
+
+        @Test
+        func `Motion.Pairs.png(_:) writes the sheet`() {
+            // CEILING: the sheet, the image and the compressed bytes.
+            Self.record("Motion.Pairs.png(_:)", expected: 56) { Benchmark.consume(try? Self.pairs.png(Self.pairsPairs)) }
+        }
+    }
+#endif
