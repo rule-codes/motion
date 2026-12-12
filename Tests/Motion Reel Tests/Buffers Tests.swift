@@ -12,9 +12,10 @@
         import File_System
         import Test_Apple
         import Testing
+        import Synchronization
+        import Thread
 
         @Suite(.deadline(.seconds(180)), .scratch) struct `Buffers Tests` {
-            /// The pixels of a frame handed to the encoder, read back from its buffer when the GPU drew into one.
             static func raster(_ frame: Motion.Encoding.Frame?, width: Int, height: Int) throws -> Raster<Pixel.BGRA> {
                 let frame = try #require(frame)
                 return try #require(frame.raster(width: Cardinal(UInt(width)), height: Cardinal(UInt(height))))
@@ -64,6 +65,13 @@
                     }
                     #expect(read == drawn[index])
                 }
+            }
+
+            @Test func `a frame is kept on a keeper's thread, never on the cooperative pool, so a long keeping leaves the pool free`() async {
+                let keepers = Motion.Hosting.Picture.Frames.Buffers.keepers
+                let on = Mutex<Bool?>(nil)
+                await Motion.Hosting.Picture.Frames.Buffers.keeping { on.withLock { $0 = keepers.isIsolatingCurrentContext() } }.value
+                #expect(on.withLock { $0 } == true)
             }
 
             @Test func `a frame drawn for a call that a later call has passed is not kept as the last`() async throws {

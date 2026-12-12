@@ -304,6 +304,7 @@ let package = Package(
                 .product(name: "Picture Store", package: "picture"),
                 .product(name: "File Cache", package: "file-cache"),
                 .product(name: "File System", package: "file-system"),
+                .product(name: "Thread", package: "thread"),
                 .product(name: "Test Apple", package: "test"),
                 .product(name: "IETF RFC 1951", package: "ietf-rfc-1951"),
             ]

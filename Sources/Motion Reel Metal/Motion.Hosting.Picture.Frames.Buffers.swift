@@ -11,21 +11,6 @@
     public import Picture_Metal
 
     extension Motion.Hosting.Picture.Frames {
-        /// Frames drawn on the GPU straight into the pixel buffers a movie's encoder takes, several in flight at
-        /// once: asked for a frame, it starts the frames after it, up to `ahead` of them, each built on a thread of
-        /// its own and drawn by the GPU while the CPU builds the next, and hands the frame over once the GPU is
-        /// done. A picture equal to one of the last few drawn, or to one being drawn, is not drawn again: its frame
-        /// is that one's buffer.
-        /// Asked again for the frame it handed over last, it gives it again, so a draft that holds a frame over
-        /// several asks draws it once.
-        ///
-        /// With a store, a frame is first looked for there under the key of its picture and `Form.buffer`, and
-        /// when found is handed over as encoded pixels, not drawn. A frame drawn is kept there after it is handed
-        /// over: the CPU reads its pixels back from the buffer and compresses them on a task of their own. The store's
-        /// files are read and written on threads of a pool, never of the cooperative pool.
-        ///
-        /// The frames it starts are its own: a frame passed over is cancelled, and so is every frame still started
-        /// when it goes.
         public actor Buffers {
             let context: Picture.Renderer.Metal.Owner
             let frames: Motion.Hosting.Picture.Frames
@@ -34,17 +19,11 @@
             var started: [Int: Task<Drawn, Never>] = [:]
             var next: Int = 0
             var last: (place: Int, frame: Drawn)?
-            /// How many frames were asked for, so a frame drawn for a call that a later call has passed is not
-            /// kept as the last, which would draw the later frame again when it is asked for again.
             var asked: Int = 0
-            /// The pictures being drawn, with the frames waiting for them, and the last few drawn with their frames.
             var recent: [Hash.Once<Picture>: Recent] = [:]
-            /// The pictures drawn, oldest first, of which the last `recently` are kept.
             var order: [Hash.Once<Picture>] = []
-            /// The tasks keeping drawn frames in the store, still running or done.
             var keeping: [Task<Void, Never>] = []
 
-            /// The threads the store's files are read and written on.
             let pool = Thread::Thread.Pool.shared
 
             init(context: Picture.Renderer.Metal.Owner, frames: Motion.Hosting.Picture.Frames, count: Int, ahead: Int) {
@@ -59,8 +38,6 @@
             }
         }
 
-        /// The first `count` frames drawn through a Metal context into pixel buffers, `ahead` in flight, twice the
-        /// workers without a count.
         public func buffers(through context: Picture.Renderer.Metal.Owner, first count: Cardinal, ahead: Cardinal? = nil) -> Buffers {
             Buffers(
                 context: context,
@@ -72,11 +49,8 @@
     }
 
     extension Motion.Hosting.Picture.Frames.Buffers {
-        /// A frame drawn, or why it was not: the picture's building or the renderer's failure, as it came.
         typealias Drawn = Result<Motion.Encoding.Frame, Motion.Hosting.Picture.Frames.Error>
 
-        /// The frame at a position, or nil from `count` on. A frame whose picture could not be built fails with
-        /// `.building`, and one the GPU could not draw with `.renderer`, each with its reason and position.
         public func frame(at position: Ordinal) async throws(Motion.Hosting.Picture.Frames.Error) -> Motion.Encoding.Frame? {
             let place = Int(bitPattern: position)
             guard place >= 0, place < count else { return nil }
@@ -95,25 +69,19 @@
             return try frame.get()
         }
 
-        /// Keeps a frame as the last handed over, unless another call asked for a frame while this one waited.
         func hold(_ frame: Drawn, at place: Int, turn: Int) {
             guard turn == asked else { return }
             last = (place, frame)
         }
 
-        /// Waits until every frame drawn so far is kept in the store, so that a run that ends next loses none.
         public func kept() async {
             while let task = keeping.popLast() { await task.value }
         }
 
-        /// The task that builds and draws the frame at a place.
         func start(_ place: Int) -> Task<Drawn, Never> {
             Task { await drawn(at: Ordinal(UInt(place))) }
         }
 
-        /// The frame at a position: its picture built, and drawn on the GPU into a pixel buffer whose memory the
-        /// GPU writes, or where the buffer has none, drawn through the context's renderer and handed over as
-        /// encoded pixels for the encoder to copy; or why the picture could not be built or drawn.
         @concurrent
         func drawn(at position: Ordinal) async -> Drawn {
             let picture: Picture
@@ -132,7 +100,6 @@
             return frame
         }
 
-        /// The frame of a picture this frame claimed: read from the store, or drawn and kept there.
         @concurrent
         func made(_ picture: Picture, at position: Ordinal) async -> Drawn {
             let form = Motion.Hosting.Picture.Frames.Form<Raster<Pixel.BGRA>>.buffer
@@ -177,7 +144,6 @@
             return .success(frame)
         }
 
-        /// A picture claimed in one turn: drawn, being drawn, which this frame waits for, or this frame's to draw.
         func claim(_ picture: Hash.Once<Picture>) async -> Claim {
             switch recent[picture] {
             case .drawn(let frame):
@@ -197,8 +163,6 @@
             }
         }
 
-        /// The frame of a picture this frame claimed, or why it could not be made: the frames waiting for it are
-        /// given it, and a frame made is kept among the last few drawn.
         func finished(_ picture: Hash.Once<Picture>, _ frame: Drawn) {
             guard case .drawing(let waiting) = recent[picture] else { return }
             if case .success(let frame) = frame {
@@ -211,10 +175,8 @@
             for continuation in waiting { continuation.resume(returning: frame) }
         }
 
-        /// How many of the pictures drawn last are kept.
         static var recently: Int { 4 }
 
-        /// Keeps a buffer's frame in the store, on a task of its own.
         func keep(
             _ buffer: Motion.Encoding.Frame,
             as form: Motion.Hosting.Picture.Frames.Form<Raster<Pixel.BGRA>>,
@@ -223,7 +185,13 @@
         ) {
             let (width, height) = (frames.width, frames.height)
             let pool = pool
-            keeping.append(Task(priority: .utility) { await Self.kept(buffer, width: width, height: height, as: form, for: key, in: store, on: pool) })
+            keeping.append(Self.keeping { await Self.kept(buffer, width: width, height: height, as: form, for: key, in: store, on: pool) })
+        }
+
+        static let keepers = Thread::Thread.Executor.Sharded()
+
+        static func keeping(_ operation: sending @escaping @isolated(any) () async -> Void) -> Task<Void, Never> {
+            Task(executorPreference: keepers.next(), priority: .utility, operation: operation)
         }
 
         @concurrent
@@ -242,8 +210,6 @@
             } catch {}
         }
 
-        /// A texture over a pixel buffer's own memory, for the GPU to write, or nil where the buffer has no
-        /// IOSurface or Metal cannot make one over it. Metal's `makeTexture` gives an existential texture.
         static func texture<Device: MTLDevice>(
             over buffer: Motion.Encoding.Frame,
             width: Int,
