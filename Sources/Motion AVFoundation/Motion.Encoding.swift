@@ -12,18 +12,11 @@
     #endif
 
     extension Motion {
-        /// How frames become an H.264 MP4: format, colour signal and bit rate.
-        ///
-        /// The movie's timescale is the rate's own numerator, so each frame lasts exactly
-        /// `denominator` ticks (1001 at 30000/1001), and the `colr` box carries the H.273 signal.
         public struct Encoding: Sendable, Hashable {
             public var format: Motion.Format
             public var signal: ITU.T.H.`273`.Signal
-            /// The bit rate: bits per second.
             public var bits: Cardinal
 
-            /// Frames rendered in sRGB, carried through the BT.709 matrix, are tagged 1-13-1 at limited range.
-            /// Without a bit rate it is four bits per pixel per second, stopping at the largest count.
             public init(
                 _ format: Motion.Format,
                 signal: ITU.T.H.`273`.Signal = ITU.T.H.`273`.Signal.sRGB.carried(by: .bt709),
@@ -37,8 +30,6 @@
     }
 
     extension Motion.Encoding {
-        /// What `body` gives, a failure AVFoundation throws becoming `failure` with its description and a failure of
-        /// this package's own passing as it is.
         static func framework<T>(
             failing failure: (Swift.String) -> Motion.Encoding.Error,
             // swift-linter:disable:next untyped throws
@@ -56,16 +47,10 @@
     }
 
     extension Motion.Encoding {
-        /// `body` run on a thread of its own, a `Thread.Executor` of swift-executors, outside Swift's
-        /// cooperative pool: a whole read, write, score or reduction runs on one, so what it does between its waits,
-        /// and its resumption after each wait, needs no thread of the pool. An `AVAssetReader` output's provider
-        /// waits for its next sample by blocking the thread that asks; asked on the cooperative pool, as many
-        /// readers as the pool has threads held all of it, and work they waited on that needed the pool never ran.
         static func reading<T, Failure: Swift.Error>(_ body: () async throws(Failure) -> T) async throws(Failure) -> T {
             try await withTaskExecutorPreference(Thread::Thread.Executor(), operation: body)
         }
 
-        /// Four bits per pixel per second, stopping at the largest count.
         static func bits(width: Cardinal, height: Cardinal) -> Cardinal {
             guard let columns = Int(exactly: width), let rows = Int(exactly: height) else { return .max }
             let (pixels, wide) = columns.multipliedReportingOverflow(by: rows)
@@ -73,12 +58,8 @@
             return wide || long ? .max : Cardinal(UInt(bits))
         }
 
-        /// The shortest side a movie may have: one macroblock, 16 pixels. AVFoundation's software H.264 encoder,
-        /// which it takes where there is no hardware encoder or the hardware one is busy, writes a picture with a
-        /// shorter side as a movie that no decoder reads back.
         public static let side: Cardinal = 16
 
-        /// The width, height and bit rate as AVFoundation takes them.
         func sizes() throws(Motion.Encoding.Error) -> (width: Int, height: Int, bits: Int) {
             guard format.width >= Self.side, format.height >= Self.side, let wide = Int(exactly: format.width), let tall = Int(exactly: format.height), let rate = Int(exactly: bits) else {
                 throw .size(width: format.width, height: format.height, bits: bits)
@@ -86,7 +67,6 @@
             return (wide, tall, rate)
         }
 
-        /// AVFoundation's colour properties for the signal, or nil where it has no name for a code point.
         var properties: [Swift.String: Swift.String]? {
             let primaries: Swift.String? =
                 switch signal.primaries {
@@ -115,13 +95,10 @@
             return [AVVideoColorPrimariesKey: primaries, AVVideoTransferFunctionKey: transfer, AVVideoYCbCrMatrixKey: matrix]
         }
 
-        /// Encodes `count` frames, asking `raster` for each position in order, from zero.
         public func write(frames count: Cardinal, to path: Path, raster: (Ordinal) async -> Raster<Pixel.BGRA>?) async throws(Motion.Encoding.Error) {
             try await write(count, frames: { position in await raster(position).map(Frame.raster) }, to: path)
         }
 
-        /// Encodes `count` frames, asking `frame` for each position in order, from zero: encoded pixels are copied
-        /// into a pixel buffer, and a pixel buffer is taken as it is.
         public func write(_ count: Cardinal, frames frame: (Ordinal) async -> Frame?, to path: Path) async throws(Motion.Encoding.Error) {
             guard let properties else { throw .signal(signal) }
             _ = try sizes()
@@ -131,7 +108,6 @@
             }
         }
 
-        /// `write(_:frames:to:)`, a failure of AVFoundation's to write failing with `.writer`.
         func encode(frames count: Cardinal, to url: URL, properties: [Swift.String: Swift.String], frame: (Ordinal) async -> Frame?) async throws(Error) {
             try await Self.framework(failing: Error.writer) {
                 let sizes = try sizes()
@@ -184,26 +160,21 @@
             }
         }
 
-        /// The movie's timescale: the rate's numerator in lowest terms, so a frame lasts its denominator in ticks.
         func timescale() throws(Motion.Encoding.Error) -> CMTimeScale {
             guard let scale = format.rate.frequency.numerator.exactly(CMTimeScale.self) else { throw .rate(format.rate) }
             return scale
         }
 
-        /// When the frame at `index` starts, exactly, in the movie's timescale.
         func time(of index: Ordinal) throws(Motion.Encoding.Error) -> CMTime {
             try end(of: Cardinal(index))
         }
 
-        /// When `count` frames end, exactly, in the movie's timescale: `count` times the rate's denominator in ticks.
         func end(of count: Cardinal) throws(Motion.Encoding.Error) -> CMTime {
             let scale = try timescale()
             guard let frames = Int(exactly: count), let ticks = (Integer(frames) * format.rate.frequency.denominator).exactly(CMTimeValue.self) else { throw .length(count) }
             return CMTime(value: ticks, timescale: scale)
         }
 
-        /// Copies a frame's pixels into a pixel buffer's plane straight from their memory: in one piece when the
-        /// plane's rows are packed as the raster's are, and row by row past the padding otherwise.
         static func copy(_ raster: Raster<Pixel.BGRA>, into buffer: inout CVMutablePixelBuffer) {
             unsafe buffer.accessUnsafeMutableRawPlaneBytes { planes in
                 guard let plane = unsafe planes.first else { return }
@@ -226,12 +197,10 @@
     }
 
     extension Motion.Encoding {
-        /// Joins a silent picture and a sound into one MP4 without re-encoding either.
         public static func mux(_ silent: Path, _ sound: Path, to path: Path) async throws(Motion.Encoding.Error) {
             try await reading { () async throws(Error) in try await join(URL(silent), URL(sound), to: URL(path)) }
         }
 
-        /// `mux(_:_:to:)`, a failure of AVFoundation's to join failing with `.writer`.
         static func join(_ silent: URL, _ sound: URL, to url: URL) async throws(Error) {
             let picture = AVURLAsset(url: silent)
             let audio = AVURLAsset(url: sound)
@@ -279,15 +248,11 @@
     }
 
     extension Motion.Encoding {
-        /// Decodes every frame of the movie at `path`, in order, and hands each to `each` with its position.
-        /// Returns the number of frames decoded. A file that is no movie, or has no picture, fails with `.reader`.
         @discardableResult
         public static func read(_ path: Path, each: (Ordinal, Raster<Pixel.BGRA>) async -> Void) async throws(Motion.Encoding.Error) -> Cardinal {
             try await reading { () async throws(Error) -> Cardinal in try await decoded(URL(path), each: each) }
         }
 
-        /// `read(_:each:)`, each sample asked through `Wait.sample` and a failure of AVFoundation's to read failing
-        /// with `.reader`.
         static func decoded(_ url: URL, each: (Ordinal, Raster<Pixel.BGRA>) async -> Void) async throws(Error) -> Cardinal {
             let asset = AVURLAsset(url: url)
             let name = url.lastPathComponent
@@ -317,7 +282,6 @@
             }
         }
 
-        /// The pixels of a decoded BGRA frame, checked and copied straight out of the locked buffer.
         static func raster(_ buffer: CVPixelBuffer) -> Raster<Pixel.BGRA>? {
             CVPixelBufferLockBaseAddress(buffer, .readOnly)
             defer { CVPixelBufferUnlockBaseAddress(buffer, .readOnly) }
@@ -336,7 +300,6 @@
     }
 
     extension Motion.Encoding {
-        /// A time as an exact fraction of seconds, or nil for one that is not a number of ticks.
         static func instant(_ time: CMTime) -> Rational? {
             guard time.isNumeric, time.timescale > 0 else { return nil }
             do throws(Rational.Error) {
@@ -346,7 +309,6 @@
             }
         }
 
-        /// An instant in seconds as a `CMTime`, exactly, or `.instant` when its numerator or denominator does not fit.
         static func time(_ instant: Rational) throws(Motion.Encoding.Error) -> CMTime {
             guard let value = instant.numerator.exactly(CMTimeValue.self), let scale = instant.denominator.exactly(CMTimeScale.self) else {
                 throw .instant(instant)
@@ -356,19 +318,10 @@
     }
 
     extension Motion.Encoding {
-        /// Lays cues of sound under a movie's picture and writes the result as an MP4 at `path`, where no file may be.
-        ///
-        /// The picture is copied sample for sample, not encoded again, so it keeps its codec, colour tag, timescale
-        /// and frame durations. The cues are mixed into one sound, each from its offset, entering at its film time,
-        /// at its gain with its fades, as `Cue` says, and encoded as stereo AAC at 48 kHz; before the first cue
-        /// enters the sound is silent, and nothing plays past the picture's end. A cue that lays no sound under the
-        /// picture fails with `.cue` and its position, and a time AVFoundation cannot be told exactly with
-        /// `.instant`, both before anything is written; a movie with no picture fails with `.reader`.
         public static func score(_ picture: Path, with cues: [Cue], to path: Path) async throws(Motion.Encoding.Error) {
             try await reading { () async throws(Error) in try await lay(cues, under: URL(picture), to: URL(path)) }
         }
 
-        /// `score(_:with:to:)`, a failure of AVFoundation's to lay the cues failing with `.writer`.
         static func lay(_ cues: [Cue], under picture: URL, to url: URL) async throws(Error) {
             let movie = AVURLAsset(url: picture)
             let name = picture.lastPathComponent
@@ -433,9 +386,6 @@
             }
         }
 
-        /// The stretch a cue lays under a film of `film` seconds: its sound, the sound's track and how long the
-        /// stretch lasts, until the sound or the film ends. A cue that lays nothing fails with `.cue` and `index`,
-        /// and a failure of AVFoundation's to load the sound with `failure`.
         static func stretch(of cue: Cue, at index: Int, under film: Rational, failing failure: (Swift.String) -> Motion.Encoding.Error) async throws(Error) -> (AVURLAsset, AVAssetTrack, Rational) {
             let file = URL(cue.sound)
             let sound = AVURLAsset(url: file)
@@ -454,8 +404,6 @@
             return (sound, samples, length)
         }
 
-        /// A cue's level over its stretch: its gain, reached from silence over its fade in and left for silence
-        /// over its fade out, two fades longer together than the stretch each cut to half of it.
         static func levels(of cue: Cue, lasting length: Rational, on track: AVCompositionTrack) throws(Motion.Encoding.Error) -> AVMutableAudioMixInputParameters {
             let half = length * .half
             let long = cue.rise + cue.fall > length
@@ -472,9 +420,6 @@
             return levels
         }
 
-        /// Every sample a reader's output gives, appended to a writer's input in order, and the input finished; the
-        /// provider and the receiver are each held on a queue of their own. A wait past its limit is `.unanswered`,
-        /// naming `what`; any other failure to read or to append is `.writer`.
         static func pump(
             _ provider: sending Samples,
             into receiver: sending AVAssetWriterInput.SampleBufferReceiver,
@@ -491,7 +436,6 @@
             await taking.finish()
         }
 
-        /// Finishes a writer within the limit, and fails with `.writer` unless it completed.
         static func finish(_ writer: Wait.Held<AVAssetWriter>, _ name: Swift.String) async throws(Error) {
             let failure = try await Wait.answer("the writer to finish \(name)", on: writer.executor) { () async throws(Error) in
                 await writer.finish()
@@ -499,10 +443,8 @@
             if let failure { throw Error.writer(failure) }
         }
 
-        /// What an `AVAssetReader` output's provider gives: its samples, ready.
         typealias Samples = AVAssetReaderOutput.Provider<CMReadySampleBuffer<CMSampleBuffer.DynamicContent>>
 
-        /// The mixed sound as the reader gives it: interleaved 32-bit float stereo at 48 kHz.
         static var mixed: [Swift.String: Int] {
             [
                 AVFormatIDKey: Int(kAudioFormatLinearPCM),
@@ -515,18 +457,12 @@
             ]
         }
 
-        /// The sound as the movie holds it: stereo AAC at 48 kHz, 192 kbit/s.
         static var aac: [Swift.String: Int] {
             [AVFormatIDKey: Int(kAudioFormatMPEG4AAC), AVSampleRateKey: 48_000, AVNumberOfChannelsKey: 2, AVEncoderBitRateKey: 192_000]
         }
     }
 
     extension Motion.Encoding {
-        /// A movie made smaller for sharing at a `Preset`: the largest picture of the movie's shape within the
-        /// preset's size, never larger than the movie's own, at the bit rate `Motion.Encoding` writes by default,
-        /// four bits per pixel per second, its picture encoded again and its frames and sound kept as
-        /// `reduced(_:to:within:)` keeps them. A movie with more than one sound track fails with `.sounds`, and a
-        /// file already at `path` with `.writer`, before anything is written.
         public static func reduced(_ movie: Path, to path: Path, as preset: Preset) async throws(Motion.Encoding.Error) {
             let source = try await Inspection(of: movie)
             guard source.sounds <= 1 else { throw .sounds(source.sounds) }
@@ -534,9 +470,6 @@
             try await reduced(URL(movie), to: URL(path), width: size.width, height: size.height, bits: bits(width: size.width, height: size.height))
         }
 
-        /// The movie's picture encoded again as H.264 at `width` by `height` and `bits` per second, its frames
-        /// and their durations, its timescale and its colour tag kept, and its sound, a track at most, copied
-        /// sample for sample, written at `url`, where no file may be.
         static func reduced(_ movie: URL, to url: URL, width: Cardinal, height: Cardinal, bits: Cardinal) async throws(Motion.Encoding.Error) {
             guard width >= side, height >= side, let wide = Int(exactly: width), let tall = Int(exactly: height), let rate = Int(exactly: bits) else {
                 throw .size(width: width, height: height, bits: bits)
@@ -544,7 +477,6 @@
             try await reading { () async throws(Error) in try await shrink(movie, to: url, width: wide, height: tall, bits: rate) }
         }
 
-        /// `reduced(_:to:width:height:bits:)`, a failure of AVFoundation's to read or write failing with `.writer`.
         static func shrink(_ movie: URL, to url: URL, width: Int, height: Int, bits: Int) async throws(Error) {
             let asset = AVURLAsset(url: movie)
             let name = movie.lastPathComponent
@@ -605,7 +537,6 @@
     }
 
     extension Motion.Encoding {
-        /// The sizes `reduced(_:to:within:)` tries, largest first.
         static func ladder(width: Cardinal, height: Cardinal) -> [(width: Cardinal, height: Cardinal)] {
             let wide = Int(clamping: width)
             let tall = Int(clamping: height)
@@ -623,13 +554,10 @@
             return sizes.map { (Cardinal(UInt($0.0)), Cardinal(UInt($0.1))) }
         }
 
-        /// A count of pixels rounded down to an even number.
         static func even(_ pixels: Int) -> Int { pixels - pixels % 2 }
 
-        /// The bytes a file's index is allowed besides the samples: 2 KiB and 16 bytes a frame.
         static func allowance(frames: Cardinal) -> Int { 2048 + 16 * Int(clamping: frames) }
 
-        /// The bytes of a movie's sound samples, all tracks together.
         static func soundBytes(of url: URL) async throws(Motion.Encoding.Error) -> Cardinal {
             let asset = AVURLAsset(url: url)
             let total = try await reading { () async throws(Error) -> Int64 in
@@ -653,21 +581,6 @@
 
     #if FileSystem
         extension Motion.Encoding {
-            /// The best movie that is at most `limit` bytes on file, or `.limit` when none can be.
-            ///
-            /// A movie whose file is already within the limit is copied as it is. Otherwise its picture is encoded
-            /// again, its frames, their durations and its sound kept, at sizes of its shape from its own down: each
-            /// side three quarters of the size before, rounded down to an even number of pixels, while the shorter
-            /// side is at least `side`, and last the size whose shorter side is `side`. At each size the bit rate is
-            /// what the limit leaves the picture over the movie's length, less the sound's bytes and an allowance for
-            /// the file's index, and at most four bits per pixel per second; a size at which that is less than half
-            /// a bit per pixel per second is passed over for the next. A movie written larger than the limit is
-            /// written again at that size, up to three times in all, its bit rate cut by how far the picture went
-            /// over and a tenth more. The first that is within the limit is kept: the largest size and, at it, the
-            /// most bits the limit allows. Each size is measured on the written file, never predicted. When even the
-            /// smallest size at half a bit per pixel per second is over the limit, it fails with `.limit` and the
-            /// fewest bytes a movie was written in. A file already at `path` fails with `.writer`, and a movie with
-            /// more than one sound track with `.sounds`, even one within the limit, before anything is written.
             public static func reduced(_ movie: Path, to path: Path, within limit: Cardinal) async throws(Motion.Encoding.Error) {
                 let url = URL(path)
                 guard !File(path).stat.exists else { throw .writer("a file is already at \(url.lastPathComponent)") }
@@ -719,12 +632,6 @@
                 throw .limit(limit, fewest: fewest ?? length)
             }
 
-            /// Encodes `count` frames, as `write(frames:to:raster:)` does, with the cues laid under them, as
-            /// `score(_:with:to:)` lays them, in one call; with no cues it is `write(frames:to:raster:)`.
-            ///
-            /// A file already at `path` fails with `.writer`, and a cue that lays no sound under the frames with
-            /// `.cue` and its position, both before the first frame is asked for. The picture is written to a hidden
-            /// file beside `path` and scored into `path`; the hidden file is removed whether that succeeds or not.
             public func write(
                 frames count: Cardinal,
                 with cues: [Cue],
@@ -734,8 +641,6 @@
                 try await write(count, frames: { position in await raster(position).map(Frame.raster) }, with: cues, to: path)
             }
 
-            /// `write(frames:with:to:raster:)` for frames that are encoded pixels or pixel buffers, as
-            /// `write(_:frames:to:)` takes them.
             public func write(
                 _ count: Cardinal,
                 frames frame: (Ordinal) async -> Frame?,
@@ -751,12 +656,21 @@
                 }
                 let picture = try Self.beside(url, ".\(url.lastPathComponent).\(getpid()).picture.mp4")
                 Self.remove(picture)
-                defer { Self.remove(picture) }
-                try await write(count, frames: frame, to: picture)
-                try await Self.score(picture, with: cues, to: path)
+                do throws(Motion.Encoding.Error) {
+                    try await write(count, frames: frame, to: picture)
+                } catch {
+                    Self.remove(picture)
+                    throw error
+                }
+                do throws(Motion.Encoding.Error) {
+                    try await Self.score(picture, with: cues, to: path)
+                } catch {
+                    Self.remove(path)
+                    throw .scored(error, picture: picture)
+                }
+                Self.remove(picture)
             }
 
-            /// The path of a file named `name` in the directory of `url`, or `.writer`.
             static func beside(_ url: URL, _ name: Swift.String) throws(Motion.Encoding.Error) -> Path {
                 do throws(Path.Error) {
                     return try Path(url.deletingLastPathComponent().appending(path: name))
@@ -765,15 +679,12 @@
                 }
             }
 
-            /// Removes a hidden file this package wrote, where there is one. A file that cannot be removed is left: the
-            /// call it belonged to has its own outcome, which a leftover hidden file does not change.
             static func remove(_ path: Path) {
                 do throws(File.System.Delete.Error) {
                     try File(path).delete.existing()
                 } catch {}
             }
 
-            /// How many bytes the file at `path` holds, or `.reader`.
             static func bytes(of path: Path) throws(Motion.Encoding.Error) -> Cardinal {
                 let size: POSIX.Kernel.File.Size
                 do throws(Kernel.File.Stats.Error) {
