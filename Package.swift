@@ -130,7 +130,7 @@ let package = Package(
                 .target(name: "Motion"),
                 .product(name: "Pixel", package: "pixel"),
                 .product(name: "Raster Pixel", package: "raster"),
-                .product(name: "ITU-T H 273", package: "itu-t-h-273"),
+                .product(name: "ITU T H 273", package: "itu-t-h-273"),
                 .product(name: "Thread", package: "thread"),
                 .product(name: "Clock Concurrency", package: "clock"),
                 .product(name: "Path", package: "path"),
@@ -224,7 +224,7 @@ let package = Package(
                 .target(name: "Motion AVFoundation"),
                 .product(name: "Raster CoreGraphics", package: "raster"),
                 .product(name: "Signal", package: "signal"),
-                .product(name: "ITU-T H 273", package: "itu-t-h-273"),
+                .product(name: "ITU T H 273", package: "itu-t-h-273"),
             ]
         ),
         .testTarget(
