@@ -5,20 +5,11 @@
     import Path_Foundation_Integration
 
     extension Motion {
-        /// A movie file read back as frames: the picture shown at exact instants or frame positions, as rasters.
-        ///
-        /// An instant is a time in seconds from the movie's start, and the frame shown there is the last one whose
-        /// presentation starts at or before it, with no tolerance either way. A frame position is shown at its
-        /// center at the movie's rate. Frames are decoded by one `AVAssetReader` pass over the stretch asked for,
-        /// from the sync frame before its start, and only the frames asked for become rasters.
         public struct Decoding: Sendable, Hashable {
-            /// The movie read.
             public let path: Path
 
-            /// The movie's codec, size, frames, length and rate, read from its file.
             public let inspection: Motion.Encoding.Inspection
 
-            /// Reads the movie's inspection. A file that is no movie, or has no picture, fails with `.reader`.
             public init(_ path: Path) async throws(Motion.Encoding.Error) {
                 self.path = path
                 self.inspection = try await Motion.Encoding.Inspection(of: path)
@@ -27,13 +18,10 @@
     }
 
     extension Motion.Decoding {
-        /// The movie's file URL, as AVFoundation takes it.
         var url: URL { URL(path) }
     }
 
     extension Motion.Decoding {
-        /// The frames shown at these instants, in the order given: nil for an instant before zero or at or after the
-        /// end of the movie's last frame.
         public func frames(at instants: [Rational]) async throws(Motion.Encoding.Error) -> [Raster<Pixel.BGRA>?] {
             let wanted = Array(Set(instants.filter { $0 >= .zero })).sorted()
             guard let first = wanted.first else { return instants.map { _ in nil } }
@@ -41,14 +29,10 @@
             return instants.map { shown[$0] }
         }
 
-        /// The frame shown at an instant, or nil before zero and from the end of the movie's last frame on.
         public func frame(at instant: Rational) async throws(Motion.Encoding.Error) -> Raster<Pixel.BGRA>? {
             try await frames(at: [instant])[0]
         }
 
-        /// The frames at these positions, in the order given, each the frame shown at its center at the movie's rate.
-        /// A position at or beyond the movie's frames fails with `.frame` before anything is decoded, and a movie that
-        /// states no rate with `.reader`.
         public func frames(positions: [Ordinal]) async throws(Motion.Encoding.Error) -> [Raster<Pixel.BGRA>] {
             guard let rate = inspection.rate else { throw .reader("\(url.lastPathComponent) states no frame duration") }
             if let beyond = positions.first(where: { $0 >= Ordinal(inspection.frames) }) { throw .frame(beyond) }
@@ -59,13 +43,10 @@
             }
         }
 
-        /// The frame at a position: the frame shown at its center at the movie's rate.
         public func frame(position: Ordinal) async throws(Motion.Encoding.Error) -> Raster<Pixel.BGRA> {
             try await frames(positions: [position])[0]
         }
 
-        /// The frames shown at instants given in ascending order, by instant, read in one pass from the sync frame
-        /// before the first; a failure of AVFoundation's to read them fails with `.reader`.
         func decode(_ wanted: [Rational], from first: Rational) async throws(Motion.Encoding.Error) -> [Rational: Raster<Pixel.BGRA>] {
             let asset = AVURLAsset(url: url)
             let name = url.lastPathComponent
@@ -98,9 +79,7 @@
                             next += 1
                         }
                     }
-                    // WHY: a decoded frame may state no duration; the last one then lasts until the picture's end.
                     let ends = Motion.Encoding.instant(timing.1).flatMap { $0 > .zero ? begins + $0 : nil } ?? limit
-                    // WHY: only a frame that can show at the next instant asked for becomes a raster.
                     let needed = next < wanted.endIndex && ends.map { wanted[next] < $0 } ?? true
                     held = (begins, ends, needed ? buffer.withUnsafeSampleBuffer { sample in sample.imageBuffer.flatMap(Motion.Encoding.raster) } : nil)
                 }

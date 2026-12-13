@@ -40,7 +40,6 @@
 
         @Test func `a colour under half alpha is encoded as its own colour and then halved: full red at half alpha is 128, 0, 0, 128`() {
             #expect(Self.bytes(Pixel.BGRA(Picture.Color(red: 1, green: 0, blue: 0, alpha: 0.5).pixel)) == [128, 0, 0, 128])
-            // Linear 0.25 under alpha 0.5 is the colour linear 0.5, sRGB 0.7354, halved: level 94.
             #expect(Self.bytes(Pixel.BGRA(linear: 0.25, green: 0, blue: 0, alpha: 0.5)) == [94, 0, 0, 128])
         }
 

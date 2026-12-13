@@ -12,19 +12,14 @@
             var position = 0
         }
 
-        /// A picture that is a function of a frame's position alone, in pixel-aligned blocks of opaque sRGB colour:
-        /// a black bar ten pixels longer each frame, and below it a block whose colour steps with the position.
         struct Steps: View {
             let position: Int
         }
 
-        /// `Steps` at the position the model holds, for the live host, whose change sets it.
         struct Stepping: View {
             let model: Model
         }
 
-        /// Two animations of one second each, both linear: on top a black bar SwiftUI grows from nothing to the
-        /// full 200 pixels, below it a black square Core Animation slides from the left edge to 180 pixels.
         struct Stage: View {
             let model: Model
         }
@@ -92,9 +87,6 @@
     }
 
     extension Fixture {
-        /// Steps the stage at ten frames a second and prints, for each frame, how many pixels of the bar's row
-        /// are dark, where the square's row first turns dark, the microseconds of uptime since frame zero as the
-        /// process reads it, and a digest of the picture.
         @MainActor static func live(settle: Duration, frames: Cardinal) async {
             let model = Model()
             do throws(Motion.Hosting.Live.Error) {
@@ -129,10 +121,6 @@
             }
         }
 
-        /// Steps a view whose picture is a function of its position alone, each change setting the position of
-        /// the frame being drawn, records the frames as a take, and prints for each whether it is the screenless
-        /// draw of `Motion.Hosting.Cache` at the same position, pixel for pixel, and whether it is the draw at the
-        /// position before (never asked of the first).
         @MainActor static func screenless(frames: Cardinal) async {
             let model = Model()
             do throws(Motion.Hosting.Live.Error) {

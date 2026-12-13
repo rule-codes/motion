@@ -18,7 +18,6 @@
             try Motion.Take([3, 4, 3, 5].map { try raster(seed: $0) }, rate: .ntsc)
         }
 
-        /// A new, empty directory of its own in the case's scratch directory.
         static func directory() throws -> File.Path {
             let path = try File.Path(validating: Scratch.path())
             try File.Directory(path).create.recursive()

@@ -6,25 +6,16 @@
     import Path_Foundation_Integration
 
     extension Motion.Encoding {
-        /// What a movie file holds, read back from the file itself.
         public struct Inspection: Hashable, Sendable {
-            /// The picture's codec as its four-character code: `avc1` for H.264.
             public var codec: String
             public var width: Cardinal
             public var height: Cardinal
-            /// The frames in the picture track, counted by stepping through every sample of its sample table.
             public var frames: Cardinal
-            /// The movie's length in seconds, exactly as the file states it.
             public var duration: Rational
-            /// The colour signal the picture is tagged with, or nil when it has no tag or one this package does not write.
             public var signal: ITU.T.H.`273`.Signal?
-            /// The number of sound tracks.
             public var sounds: Cardinal
-            /// The picture's rate: one over the shortest frame duration the file states, exactly; nil when it states none.
-            /// For a movie whose frames all last the same, which is every movie `Motion.Encoding` writes, it is the frame rate.
             public var rate: Rate?
 
-            /// Reads the movie at `path`. A file that is no movie, or has no picture, fails with `.reader`.
             public init(of path: Path) async throws(Motion.Encoding.Error) {
                 let url = URL(path)
                 let asset = AVURLAsset(url: url)
@@ -37,8 +28,6 @@
                 }
             }
 
-            /// What a movie holds, loaded from its asset; `name` names it in a failure, and a failure of AVFoundation's
-            /// to load it fails with `.reader`.
             init(reading asset: AVURLAsset, named name: String) async throws(Motion.Encoding.Error) {
                 let read = try await Motion.Encoding.framework(failing: Motion.Encoding.Error.reader) {
                     guard let track = try await asset.loadTracks(withMediaType: .video).first, let format = try await track.load(.formatDescriptions).first else {
@@ -52,8 +41,6 @@
                     guard try await track.load(.canProvideSampleCursors) else {
                         throw Motion.Encoding.Error.reader("\(name) has a picture whose samples cannot be stepped through")
                     }
-                    // WHY: The count walks the track's sample table and reads no sample data. An AVAssetReader
-                    // waits on CoreMedia's shared read queue, and three movies read at once have waited there for good.
                     var frames = Cardinal.zero
                     if let cursor = track.makeSampleCursorAtFirstSampleInDecodeOrder() {
                         frames += Cardinal.one
@@ -106,7 +93,6 @@
     }
 
     extension Motion.Encoding.Inspection {
-        /// One over a frame's duration, exactly; nil for a duration that is not a positive time.
         static func rate(_ duration: CMTime) -> Rate? {
             guard duration.isNumeric, duration.value > 0, duration.timescale > 0 else { return nil }
             do throws(Rate.Error) {
@@ -116,7 +102,6 @@
             }
         }
 
-        /// The H.273 signal a format description's colour tags name, where this package writes that tag.
         static func signal(_ format: CMFormatDescription) -> ITU.T.H.`273`.Signal? {
             let tags = CMFormatDescriptionGetExtensions(format) as? [String: Any] ?? [:]
             let primaries: ITU.T.H.`273`.Primaries? =

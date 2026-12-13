@@ -9,7 +9,6 @@ import Testing
         try Raster<Pixel.BGRA>(width: 1, height: 1, bytes: [red, 0, 0, 255])
     }
 
-    /// One-pixel rasters whose red is their position.
     static func shades() throws(Pixel.BGRA.Error) -> [Raster<Pixel.BGRA>] {
         try (UInt8(0)...9).map { red throws(Pixel.BGRA.Error) in try pixel(red) }
     }

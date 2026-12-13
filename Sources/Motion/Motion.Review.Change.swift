@@ -3,8 +3,6 @@ public import Pixel
 public import Raster
 
 extension Motion.Review {
-    /// The change from one frame to the next where it is largest: the mean difference of the colour channels over
-    /// the tile that changed most, from 0 for none to 1 for every channel from black to full, and that tile's place.
     public struct Change: Sendable, Hashable {
         public var amount: Double
         public var column: Int
@@ -19,7 +17,6 @@ extension Motion.Review {
 }
 
 extension Motion.Review.Change {
-    /// The change from `before` to `after` in the tile that changed most, or none for frames of different sizes.
     public init(from before: Raster<Pixel.BGRA>, to after: Raster<Pixel.BGRA>, tile: Cardinal = Motion.Review.tile) {
         let tiles = before.means(against: after, tile: tile) { (a: Pixel.BGRA, b: Pixel.BGRA) -> Double in
             let red = abs(Int(a.red) - Int(b.red))

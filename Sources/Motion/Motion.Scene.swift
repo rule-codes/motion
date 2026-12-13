@@ -2,7 +2,6 @@ public import Raster
 public import Rate
 
 extension Motion {
-    /// A scene, state first: a pure function from time, in seconds, to the state its picture draws.
     public struct Scene<State: Hashable & Sendable>: Sendable {
         public let rate: Rate
         public let frames: Cardinal
@@ -17,8 +16,6 @@ extension Motion {
 }
 
 extension Motion.Scene {
-    /// The distinct states in first-shown order, and which of them each frame shows. No plan holds more
-    /// frames than an array can.
     public var plan: Plan {
         var index: [State: Ordinal] = [:]
         var states: [State] = []

@@ -10,24 +10,19 @@
         @testable import Motion_AVFoundation
 
         extension `Encoding Tests` {
-            /// Frames written with a sound laid under them in one call, as a film's movie with its music is.
             @Suite(.deadline(.seconds(180))) struct `Sound Tests` {
-                /// A directory of its own under the system's temporary directory.
                 static func directory() throws -> URL {
                     let url = Scratch.url()
                     try FileManager.default.createDirectory(at: url, withIntermediateDirectories: false)
                     return url
                 }
 
-                /// `count` frames of gradients at 30 frames a second written to `url` with the cues under them.
                 static func write(_ count: Cardinal, with cues: [Motion.Encoding.Cue], to url: URL) async throws {
                     try await Motion.Encoding(Motion.Format(width: 320, height: 180, rate: .thirty)).write(frames: count, with: cues, to: url.file) { position in
                         `Encoding Tests`.gradient(position)
                     }
                 }
 
-                /// The sound of a movie as the mix reads it, interleaved stereo floats at 48 kHz, and the instant its
-                /// first sample starts at, read on a reader's thread under the wait limit.
                 static func heard(_ url: URL) async throws -> (start: Double, samples: [Float]) {
                     try await Motion.Encoding.reading {
                         let asset = AVURLAsset(url: url)
@@ -63,7 +58,6 @@
                     }
                 }
 
-                /// The root mean square of a sound's samples from `from` to `to` seconds of the film.
                 static func level(_ sound: (start: Double, samples: [Float]), from: Double, to: Double) -> Double {
                     let first = Swift.max(0, Int((from - sound.start) * 96_000))
                     let last = Swift.min(sound.samples.count, Int((to - sound.start) * 96_000))
@@ -72,7 +66,6 @@
                     return (sum / Double(last - first)).squareRoot()
                 }
 
-                /// The level of the test tone, a sine at half its range: half of one over the square root of two.
                 static let tone = 0.5 / 2.0.squareRoot()
 
                 @Test func `frames written with a longer sound are those frames with the sound under them, cut where the picture ends`() async throws {

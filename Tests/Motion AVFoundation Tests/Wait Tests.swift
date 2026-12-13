@@ -10,19 +10,15 @@
     @testable import Motion_AVFoundation
 
     extension `Encoding Tests` {
-        /// The waits on AVFoundation, each with its limit on the wall clock.
         @Suite(.deadline(.seconds(180))) struct `Wait Tests` {
-            /// Blocks the calling thread until the semaphore is signalled, as a reader's next sample does.
             static func block(_ semaphore: DispatchSemaphore) {
                 semaphore.wait()
             }
 
-            /// Whether the semaphore is signalled within some seconds.
             static func signalled(_ semaphore: DispatchSemaphore, within seconds: Double) -> Bool {
                 semaphore.wait(timeout: .now() + seconds) == .success
             }
 
-            /// Whether a failure is a wait past its limit.
             static func unanswered(_ failure: Motion.Encoding.Error) -> Bool {
                 if case .unanswered = failure { return true }
                 return false

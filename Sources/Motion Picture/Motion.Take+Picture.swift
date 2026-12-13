@@ -4,12 +4,6 @@
     public import Picture
 
     extension Picture {
-        /// The frame a take shows at an instant in seconds from its start, `frame(at:outside:)`, as
-        /// `init(_:placement:sampling:edge:)` of the frame places it. Outside the frames, before zero and from the
-        /// end of the last frame on, it is the empty picture for `.empty`, the default, and the first or the last
-        /// frame held for `.extend`. A part or a layer of a reel shows a take by asking it at its frame's `time`:
-        /// at the reel's rate frame k shows the take's frame k, and at another rate the frame whose span holds
-        /// the reel frame's center.
         public init(
             _ take: Motion.Take,
             at instant: Rational,
@@ -21,7 +15,6 @@
             self.init(take, at: instant, outside: outside, placement: Matrix<3, 3, Double>(placement), sampling: sampling, edge: edge)
         }
 
-        /// `init(_:at:outside:placement:sampling:edge:)` under a projective placement.
         public init(
             _ take: Motion.Take,
             at instant: Rational,

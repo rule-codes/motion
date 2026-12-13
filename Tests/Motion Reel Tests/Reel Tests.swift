@@ -15,7 +15,6 @@
         static let width: Cardinal = 24
         static let height: Cardinal = 16
 
-        /// A part whose picture is one rectangle that moves with the part's own frame, in its own colour.
         static func part(_ key: String, frames: Cardinal, _ color: Picture.Color) -> Reel.Part {
             Reel.Part(key, frames: frames) { frame in
                 [Tests.rectangle(1 + Double(Int(bitPattern: frame.position)) * 2, 2, 5, 6, color)]
@@ -29,7 +28,6 @@
             part("a", frames: 2, Picture.Color(red: 0.2, green: 0.3, blue: 0.9)),
         ]
 
-        /// A bar over the frames 4 up to 7 of the reel, moving with the reel's frame.
         static func layer(at rate: Rate) -> Reel.Layer {
             Reel.Layer("bar", over: rate.start(of: 4)..<rate.start(of: 7)) { frame in
                 [Tests.rectangle(Double(Int(bitPattern: frame.position)), 10, 3, 3, Picture.Color(red: 1, green: 1, blue: 0.2, alpha: 0.7))]
@@ -141,7 +139,6 @@
             #expect(try await layered.hosting(["b"], workers: 1).rasters([5]) == [background])
         }
 
-        /// A triangle through three points, filled with a colour: slanted edges, whose pixels are only partly covered.
         static func triangle(_ points: [(Double, Double)], _ color: Picture.Color) -> Picture.Element {
             let corners = points.map { Picture.Plane.Point<2>([$0.0, $0.1]) }
             let sides = zip(corners, corners.dropFirst() + corners.prefix(1)).map { start, end in

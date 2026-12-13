@@ -18,7 +18,6 @@
             }
         }
 
-        /// Steps the process's clock by frames at 30000/1001.
         static func frames() {
             let clock: Clock.Interposed
             do throws(Clock.Interposed.Error) {

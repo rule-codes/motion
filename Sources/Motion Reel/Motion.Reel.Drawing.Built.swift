@@ -3,7 +3,6 @@
     import Picture
 
     extension Motion.Reel.Drawing {
-        /// The drawings built, by the drawing each was built for.
         final class Built {
             var results:
                 [ObjectIdentifier: (

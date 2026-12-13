@@ -12,17 +12,11 @@
     @testable import Motion_AVFoundation
 
     extension `Encoding Tests` {
-        /// AVFoundation's own readers stop when every thread of Swift's cooperative pool is busy (measured on macOS
-        /// 27.2: a reader's next sample and a writer's receiver never answer then, a load and a writer fed through a
-        /// pixel buffer adaptor do), so this package keeps the pool free of its blocking calls and its limits fire
-        /// without a thread of the pool, on a machine of any size.
         @Suite(.deadline(.seconds(180))) struct `Pool Tests` {
-            /// Blocks the calling thread until the semaphore is signalled.
             static func block(_ semaphore: DispatchSemaphore) {
                 semaphore.wait()
             }
 
-            /// How many of `count` signals came within `seconds`, all told.
             static func count(_ signals: DispatchSemaphore, _ count: Int, within seconds: Double) -> Int {
                 let deadline = DispatchTime.now() + seconds
                 var seen = 0
@@ -30,24 +24,16 @@
                 return seen
             }
 
-            /// Waits for all `count` signals, however long they take, and gives `count`.
             static func all(_ signals: DispatchSemaphore, _ count: Int) -> Int {
                 for _ in 0..<count { signals.wait() }
                 return count
             }
 
-            /// Runs `work` while as many tasks as the machine has active processors, one for each thread of the
-            /// cooperative pool, block their threads; the caller waits on a reader's thread, outside the pool. Gives
-            /// how many blocked, and whether `work` ended within `seconds`.
             static func busy(within seconds: Double, _ work: @escaping @Sendable () async -> Void) async -> (blocked: Int, ended: Bool) {
                 let run = await busy(work, arriving: 10) { done in Self.count(done, 1, within: seconds) == 1 }
                 return (run.blocked, run.outcome)
             }
 
-            /// Runs `work` while every thread of the cooperative pool is blocked, as `busy(within:_:)` does, and
-            /// meanwhile `waiting`, outside the pool, with the semaphore `work` signals when it ends. The pool fills
-            /// within `arriving` seconds, or with nil once every thread is free, however long other tests hold them.
-            /// Gives how many blocked, and what `waiting` gives.
             static func busy<Outcome: Sendable>(
                 _ work: @escaping @Sendable () async -> Void,
                 arriving seconds: Double? = nil,
@@ -161,8 +147,6 @@
             `Encoding Tests`.gradient(position)
         }
 
-        /// A test clock that signals `begun` when a sleep has begun, its deadline already taken from where the
-        /// clock stands, so the test moves time only once the limit is armed.
         struct Armed: Clock.Nonsending, Sendable {
             typealias Instant = Clock.Test.Instant
 
@@ -179,7 +163,6 @@
             }
         }
 
-        /// The failures work recorded, from any thread.
         struct Failures: Sendable {
             struct State {
                 var all: [any Swift.Error] = []

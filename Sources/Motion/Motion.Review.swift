@@ -2,21 +2,14 @@ public import Cardinal
 import Sample
 
 extension Motion {
-    /// What a finished movie is checked for before it is sent: a frame of every scene, strips across every cut, the
-    /// frames whose motion jumps, and the mix's loudness, peak, length, cues and ducking.
     public enum Review {}
 }
 
 extension Motion.Review {
-    /// The side of a square tile a frame's change is measured over, in pixels: small enough that a hand or a lantern
-    /// that jumps moves most of a tile.
     public static let tile: Cardinal = 48
 }
 
 extension Motion.Review {
-    /// The frames whose change from the frame before stands out from the change around them: a change above `least`,
-    /// and more than `spread` median absolute deviations above the median change of the frames within `window` on
-    /// either side. Frames at `cuts`, where a new shot starts, are neither flagged nor counted around others.
     public static func flags(
         _ changes: [Change],
         cuts: Set<Int>,

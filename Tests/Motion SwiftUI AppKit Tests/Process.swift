@@ -1,9 +1,7 @@
 #if Window && canImport(AppKit)
     import Foundation
 
-    /// The fixture process: launched with or without the interposition library in it from launch.
     enum Fixture {
-        /// Where the build puts its products, next to this test bundle.
         static var products: URL? {
             var image = unsafe Dl_info()
             guard unsafe dladdr(#dsohandle, &image) != 0, let name = unsafe image.dli_fname else { return nil }
@@ -14,8 +12,6 @@
 
         static var library: String? { products?.appending(path: "libClock Interposed Interposition.dylib").path }
 
-        /// Runs the fixture and gives back its `key=value` lines, the values of a repeated key in order, with how
-        /// it ended under `status`. A fixture still running after 90 seconds is ended, so a test fails and never hangs.
         static func run(_ arguments: [String], inserting: Bool) -> [String: [String]] {
             guard let products, let library else { return [:] }
             let process = Process()

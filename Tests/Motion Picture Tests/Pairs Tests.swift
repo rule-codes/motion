@@ -32,7 +32,6 @@
         }
 
         #if Encoding && canImport(AVFoundation)
-            /// A movie of `frames` frames at 30 a second, 64 by 36, every pixel one opaque colour.
             static func movie(blue: UInt8, green: UInt8, red: UInt8, frames: Cardinal) async throws -> URL {
                 let url = Scratch.url(".mp4")
                 let pixel = try #require(Pixel.BGRA(blue: blue, green: green, red: red, alpha: 255))
@@ -41,14 +40,12 @@
                 return url
             }
 
-            /// The pairs of two movies at some instants.
             static func pairs(_ reference: Motion.Decoding, _ other: Motion.Decoding, at instants: [Rational]) async throws -> [Motion.Pairs.Pair] {
                 let left = try await reference.frames(at: instants)
                 let right = try await other.frames(at: instants)
                 return zip(instants, zip(left, right)).map { Motion.Pairs.Pair(time: $0, reference: $1.0, other: $1.1) }
             }
 
-            /// Whether a working pixel is near an sRGB colour given in levels.
             static func near(_ pixel: Picture.Pixel, red: Float, green: Float, blue: Float) -> Bool {
                 let color = Picture.Color(pixel)
                 return abs(color.red * 255 - red) < 12 && abs(color.green * 255 - green) < 12 && abs(color.blue * 255 - blue) < 12

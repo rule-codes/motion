@@ -8,34 +8,20 @@ import Raster_Pixel
 import Rate
 
 extension Motion.Take {
-    /// A take's written form, version 1, every number an unsigned integer little-endian.
-    ///
-    /// The head is 44 bytes: the eight bytes of `signature`, the version in four, then the rate's numerator and
-    /// denominator, the width and the height in eight each. Then each distinct frame's pixels, in blue, green,
-    /// red, alpha order, row after row, premultiplied as a `Pixel.BGRA` is, compressed by DEFLATE (RFC 1951)
-    /// at its fast level, in the order the frames first appear. Then the index: the number of frames in eight
-    /// bytes and, for each frame in order, where its compressed pixels begin and how many bytes they are, eight
-    /// bytes each, and its digest in 32; a frame equal to one before it names the same bytes. Then the foot,
-    /// 48 bytes: where the index begins, the SHA-256 of the head and the index together, and the signature
-    /// again.
     public enum Written {}
 }
 
 extension Motion.Take.Written {
-    /// The first and the last eight bytes of a take's written form.
     public static let signature: [Byte] = [0x8A, 0x4D, 0x54, 0x4B, 0x0D, 0x0A, 0x1A, 0x0A].map(Byte.init(bitPattern:))
 
-    /// The version this package writes, and the one it reads.
     public static let version: UInt32 = 1
 
-    /// The bytes of the head, of one frame's entry in the index, and of the foot.
     static let head = 44
     static let entry = 48
     static let foot = 48
 }
 
 extension Motion.Take.Written {
-    /// The take whose written form a function reads, as `Motion.Take.init(length:reading:)` says.
     static func take(
         length: UInt64,
         reading read: @escaping @Sendable (UInt64, Int) throws(Motion.Take.Error) -> [Byte]
@@ -80,7 +66,6 @@ extension Motion.Take.Written {
         return take(entries, rate: rate, width: Cardinal(width), height: Cardinal(height), reading: read)
     }
 
-    /// The take of some entries, each frame reading its own bytes through a function when asked.
     static func take(
         _ entries: [Entry],
         rate: Rate,
@@ -99,7 +84,6 @@ extension Motion.Take.Written {
         return Motion.Take(frames: frames, rate: rate, width: width, height: height)
     }
 
-    /// A frame's raster from its compressed pixels, checked against its digest.
     static func raster(
         _ compressed: [Byte],
         width: Cardinal,
@@ -131,7 +115,6 @@ extension Motion.Take.Written {
         }
     }
 
-    /// A raster's pixels compressed as the written form keeps them.
     static func compressed(_ raster: Raster<Pixel.BGRA>) -> [Byte] {
         let bytes = raster.pixels.withUnsafeBytes { source in
             unsafe [Byte](unsafeUninitializedCapacity: source.count) { target, count in
@@ -142,7 +125,6 @@ extension Motion.Take.Written {
         return IETF.RFC.`1951`.compress(bytes, level: .fast)
     }
 
-    /// Exactly `count` bytes from an offset, or `.truncated` where the bytes end first.
     static func exactly(
         _ read: (UInt64, Int) throws(Motion.Take.Error) -> [Byte],
         _ offset: UInt64,
@@ -153,7 +135,6 @@ extension Motion.Take.Written {
         return bytes
     }
 
-    /// The eight bytes at an offset as an unsigned integer, little-endian; the caller has checked they are there.
     static func number(_ bytes: [Byte], at offset: Int) -> UInt64 {
         UInt64(bytes: bytes[offset..<(offset + 8)], endianness: .little) ?? 0
     }

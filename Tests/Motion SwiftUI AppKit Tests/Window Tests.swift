@@ -10,7 +10,6 @@
 
     @testable import Motion_SwiftUI_AppKit
 
-    /// These tests capture the screen, so they run only where Screen Recording is granted.
     @MainActor
     @Suite(
         .enabled(if: CGPreflightScreenCaptureAccess(), "needs Screen Recording permission"),
@@ -125,7 +124,6 @@
             #expect(!Motion.Hosting.Live.shows(try #require(wider.image), number: 27, width: 64, height: 8, scale: 2))
         }
 
-        /// A capture of a 64 by 8 picture of one shade, with the band below it spelling `number`.
         static func capture(shade: UInt8, number: Int) -> CGImage? {
             let digits = Motion.Hosting.Window.digits(number)
             let colours: [[UInt8]] = [[0, 0, 0, 255], [0, 0, 255, 255], [0, 255, 0, 255], [255, 0, 0, 255]]

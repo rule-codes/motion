@@ -88,12 +88,10 @@ import Testing
 
     static let seeds = [0, 1, 0, 2, 2, 0]
 
-    /// A take of non-opaque frames at 29.97 whose first frame comes back twice and whose third comes back once more.
     static func repeated() throws -> Motion.Take {
         try Motion.Take(seeds.map { try raster(width: 6, height: 4, seed: $0) }, rate: .ntsc)
     }
 
-    /// The bytes each frame added to the written form, in order, after the head: empty for a frame written before.
     static func pieces(of take: Motion.Take) throws -> (head: Int, frames: [[Byte]], tail: [Byte]) {
         var writer = try Motion.Take.Writer(rate: take.rate)
         var frames: [[Byte]] = []
@@ -103,7 +101,6 @@ import Testing
         return (head, frames, writer.tail())
     }
 
-    /// The ranges a reading function was asked for.
     struct Asked: Sendable {
         struct State {
             var ranges: [Range<UInt64>] = []
@@ -118,7 +115,6 @@ import Testing
         func forget() { state.withLock { $0.ranges = [] } }
     }
 
-    /// A function reading from bytes that notes every range it is asked for.
     static func reading(_ bytes: [Byte], into asked: Asked) -> @Sendable (UInt64, Int) throws(Motion.Take.Error) -> [Byte] {
         { (offset: UInt64, count: Int) throws(Motion.Take.Error) -> [Byte] in
             asked.note(offset..<(offset + UInt64(count)))

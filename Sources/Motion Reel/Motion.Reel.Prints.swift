@@ -3,8 +3,6 @@
     public import Motion
 
     extension Motion.Reel {
-        /// A proof printed: each sheet as a PNG under its name, each still as a PNG under its frame, and each
-        /// picture as a PNG under its name.
         public struct Prints: Sendable, Equatable {
             public let sheets: [String: [Byte]]
             public let stills: [Ordinal: [Byte]]

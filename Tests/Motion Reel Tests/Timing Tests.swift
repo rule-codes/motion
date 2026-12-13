@@ -13,9 +13,6 @@
         import IETF_RFC_1951
         import Testing
 
-        /// What the frame cache and the encoder cost on full-HD frames, printed and never asserted: wall times vary
-        /// with the machine and its load. Run in release with `MOTION_TIMING=1 swift test -c release --enable-all-traits
-        /// --filter "Timing Tests"`.
         @Suite(
             .serialized,
             .scratch,
@@ -26,7 +23,6 @@
             static let height: Cardinal = 1080
             static let runs = 9
 
-            /// The median of some runs of a body, in milliseconds.
             static func median(_ runs: Int = runs, _ body: () throws -> Void) rethrows -> Double {
                 var times: [Double] = []
                 for _ in 0..<runs {
@@ -50,7 +46,6 @@
                 "\((Double(whole) / Double(part) * 10).rounded() / 10)"
             }
 
-            /// A seeded generator, so every run draws the same frames.
             struct Noise {
                 var state: UInt64
                 mutating func next() -> Double {
@@ -76,8 +71,6 @@
                 return polygon(corners, paint)
             }
 
-            /// A frame like a film's: a gradient over the whole frame, a soft radial light, lines of slanted marks
-            /// as small as type, and grain of thousands of small sprites.
             static func picture(_ index: Int) -> Picture {
                 var noise = Noise(state: 0x9E37_79B9_7F4A_7C15 &+ UInt64(index) &* 0x1000_0001)
                 let top = Picture.Color(red: 0.05, green: 0.08 + Float(index) / 100, blue: 0.2)
@@ -175,7 +168,6 @@
                 Self.print("encoder copy \(Self.ms(copy)); decoder raster \(Self.ms(read)) (stride \(stride))")
             }
 
-            /// The movie form's pixels with each byte less the same byte of the pixel to its left, as PNG's Sub filter.
             static func sub(_ bytes: [Byte]) -> [Byte] {
                 var out = bytes
                 out.withUnsafeMutableBytes { target in

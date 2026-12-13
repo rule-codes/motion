@@ -2,7 +2,6 @@
     import AppKit
     import SwiftUI
 
-    /// An AppKit view that keeps the shade it was made with, as AppKit-backed views keep their own state.
     struct Remembering: NSViewRepresentable {
         let shade: Double
     }

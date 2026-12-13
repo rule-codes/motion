@@ -14,7 +14,6 @@
             @ObservationIgnored var generation = 0
             @ObservationIgnored var asking = false
             @ObservationIgnored var held: (position: Ordinal, generation: Int)?
-            /// The films followed, and the image asked for.
             @ObservationIgnored var following: Task<Void, Never>?
             @ObservationIgnored var drawing: Task<Void, Never>?
             @ObservationIgnored let clock = ContinuousClock()
@@ -45,7 +44,6 @@
             return player.film.readout(at: position) + (player.playing ? "" : " · paused")
         }
 
-        /// Shows each film as it comes, until the stage is let go.
         func follow(_ films: some AsyncSequence<Motion.Preview.Film, Never> & Sendable) {
             following = Task { [weak self] in
                 for await film in films { self?.show(film) }

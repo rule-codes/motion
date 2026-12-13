@@ -18,7 +18,9 @@
         @Test
         func `Motion.Hosting.Picture.raster(_:width:height:over:) draws the frame`() {
             // CEILING: the working raster, the renderer's state and the frame's pixels.
-            Self.record("Motion.Hosting.Picture.raster(_:width:height:over:)", expected: 40) { Benchmark.consume(try? Motion.Hosting.Picture.raster(Self.pictureDrawn, width: 8, height: 6)) }
+            Self.record("Motion.Hosting.Picture.raster(_:width:height:over:)", expected: 40) {
+                do throws(Picture.Renderer.Error) { Benchmark.consume(try Motion.Hosting.Picture.raster(Self.pictureDrawn, width: 8, height: 6)) } catch { Issue.record(error) }
+            }
         }
     }
 #endif

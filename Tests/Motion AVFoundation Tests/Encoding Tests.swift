@@ -9,8 +9,6 @@
 
     @testable import Motion_AVFoundation
 
-    /// AVFoundation's readers and writers wait on CoreMedia's shared queues, and many at once in one process have
-    /// waited there for good on a small machine, so these tests, and the suites nested in them, run one at a time.
     @Suite(.serialized, .deadline(.seconds(600)), .scratch) struct `Encoding Tests` {
         static func gradient(_ index: Ordinal, width: Int = 320, height: Int = 180) -> Raster<Pixel.BGRA>? {
             let shift = (Int(exactly: index) ?? 0) * 8
@@ -36,7 +34,6 @@
             return url
         }
 
-        /// The boxes of the movie file at `url`.
         static func box(_ url: URL) throws -> Box {
             Box([UInt8](try Data(contentsOf: url)))
         }
@@ -124,7 +121,6 @@
             #expect(lowest > 38, "\(lowest) dB")
         }
 
-        /// The queue a thread of Swift's cooperative pool serves, by its label; nil on a thread outside it.
         static func cooperative() -> String? {
             let label = unsafe String(cString: __dispatch_queue_get_label(nil))
             return label.hasSuffix(".cooperative") ? label : nil
@@ -235,7 +231,6 @@
     }
 
     extension Motion.Encoding.Wait.Held {
-        /// The cooperative queue a call on the held object runs on, or nil outside the pool.
         func pooled() -> String? {
             `Encoding Tests`.cooperative()
         }

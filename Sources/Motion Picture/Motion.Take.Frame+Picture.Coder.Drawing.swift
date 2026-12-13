@@ -7,8 +7,6 @@
     extension Motion.Take.Frame: Picture::Picture.Coder.Drawing {
         public static var kind: Swift.String { "Motion.Take.Frame" }
 
-        /// The frame's width and height, eight bytes each, and its encoded pixels, four bytes each in their own
-        /// order: blue, green, red, alpha. A frame whose pixels cannot be read cannot be written.
         public func write(into writer: inout Picture::Picture.Coder.Writer) throws(Picture::Picture.Coder.Error) {
             let raster: Raster<Pixel::Pixel.BGRA>
             do throws(Motion.Take.Error) {

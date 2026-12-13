@@ -46,7 +46,9 @@
         @Test
         func `Motion.Reel.Part.picture(_:keeping:) builds the picture`() {
             // CEILING: what is kept and the drawing built.
-            Self.record("Motion.Reel.Part.picture(_:keeping:)", expected: 6) { Benchmark.consume(try? Self.reelPart.picture(Self.reelFrame)) }
+            Self.record("Motion.Reel.Part.picture(_:keeping:)", expected: 6) {
+                do throws(Motion.Reel<Int>.Error) { Benchmark.consume(try Self.reelPart.picture(Self.reelFrame)) } catch { Issue.record(error) }
+            }
         }
 
         @Test

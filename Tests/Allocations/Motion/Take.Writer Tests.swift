@@ -7,7 +7,7 @@
     extension Allocations {
         @Test
         func `Motion.Take.Writer.init(rate:) allocates nothing`() {
-            Self.record("Motion.Take.Writer.init(rate:)", expected: 0) { Benchmark.consume(try? Motion.Take.Writer(rate: .thirty)) }
+            Self.record("Motion.Take.Writer.init(rate:)", expected: 0) { do throws(Motion.Take.Error) { Benchmark.consume(try Motion.Take.Writer(rate: .thirty)) } catch { Issue.record(error) } }
         }
 
         @Test
@@ -15,7 +15,7 @@
             // CEILING: the copied writer's index and kept digests grow, and the bytes are returned.
             Self.record("Motion.Take.Writer.append(_:)", expected: 1) {
                 var writer = Self.takeWriter
-                Benchmark.consume(try? writer.append(Self.takeCompressedFrame))
+                do throws(Motion.Take.Error) { Benchmark.consume(try writer.append(Self.takeCompressedFrame)) } catch { Issue.record(error) }
             }
         }
 
@@ -40,12 +40,16 @@
         func `Motion.Take.init(length:reading:) reads the head and index`() {
             // CEILING: the head and index read and the frames' array.
             Self.record("Motion.Take.init(length:reading:)", expected: 18) {
-                Benchmark.consume(
-                    try? Motion.Take(length: UInt64(Self.takeWritten.count)) { (offset: UInt64, count: Int) throws(Motion.Take.Error) -> [Byte] in
-                        let start = Int(offset)
-                        return Array(Self.takeWritten[start..<Swift.min(start + count, Self.takeWritten.count)])
-                    }
-                )
+                do throws(Motion.Take.Error) {
+                    Benchmark.consume(
+                        try Motion.Take(length: UInt64(Self.takeWritten.count)) { (offset: UInt64, count: Int) throws(Motion.Take.Error) -> [Byte] in
+                            let start = Int(offset)
+                            return Array(Self.takeWritten[start..<Swift.min(start + count, Self.takeWritten.count)])
+                        }
+                    )
+                } catch {
+                    Issue.record(error)
+                }
             }
         }
     }

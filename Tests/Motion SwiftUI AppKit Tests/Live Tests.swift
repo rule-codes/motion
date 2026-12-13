@@ -8,7 +8,6 @@
     import Test_Apple
     import Testing
 
-    /// These tests capture the screen from the fixture process, so they run only where Screen Recording is granted.
     @MainActor
     @Suite(
         .enabled(if: CGPreflightScreenCaptureAccess(), "needs Screen Recording permission"),
@@ -17,14 +16,12 @@
         .deadline(.seconds(300))
     )
     struct `Live Tests` {
-        /// Records, on one line, how the fixture ended and what it complained of, unless it exited cleanly with no error.
         static func ended(_ found: [String: [String]], sourceLocation: SourceLocation = #_sourceLocation) {
             guard found["error"] != nil || found["status"] != ["exit 0"] else { return }
             let said = [found["status"], found["error"], found["stderr"]].map { ($0 ?? []).joined(separator: "; ") }
             Issue.record("the fixture ended \(said[0]), error \(said[1]), stderr \(said[2].split(whereSeparator: \.isNewline).joined(separator: " | "))", sourceLocation: sourceLocation)
         }
 
-        /// What the fixture measured for each frame: the bar's dark pixels, where the square starts, and a digest of the picture.
         static func frames(_ found: [String: [String]]) -> [[String]] {
             (found["frame"] ?? []).map { $0.split(separator: " ").map(String.init) }
         }
@@ -37,13 +34,10 @@
             let bars = frames.map { Int($0[1]) ?? -1 }
             let slides = frames.map { Int($0[2]) ?? -1 }
             #expect(frames.map { $0[0] } == (0..<12).map { "\($0)" })
-            // SwiftUI starts its animation a fixed moment after the change; from then on the bar grows 20 pixels a frame.
             let steps = zip(bars, bars.dropFirst()).filter { $0.0 > 0 && $0.1 < 200 }.map { $0.1 - $0.0 }
             #expect(steps.count >= 6, "the bar's widths: \(bars)")
             #expect(steps.allSatisfy { abs($0 - 20) <= 1 }, "the bar's widths: \(bars)")
-            // Core Animation's begins with the frame of the change: 18 pixels a frame, to the end at 180.
             #expect(slides.indices.allSatisfy { abs(slides[$0] - min(180, 18 * $0)) <= 1 }, "the square's starts: \(slides)")
-            // The process's own clock stands a tenth of a second on at each frame, to the microsecond.
             #expect(frames.map { Int($0[3]) ?? -1 } == (0..<12).map { $0 * 100_000 })
             #expect(found["position"] == ["12"])
         }

@@ -5,11 +5,6 @@
     public import SwiftUI
 
     extension Motion.Hosting {
-        /// Draws a view on the CPU with `cacheDisplay`, in an off-screen window, with a fresh hosting
-        /// view each frame so no state or animation carries over from the previous one.
-        ///
-        /// It needs no permission, so it serves machines without Screen Recording access. Its blur
-        /// and shadows are CoreGraphics' software versions, a little different from the screen's.
         @MainActor public enum Cache {
         }
     }
@@ -19,7 +14,6 @@
     }
 
     extension Motion.Hosting.Cache {
-        /// Closes the window, so the next frame starts from a new one.
         public static func forget() {
             window?.close()
             window = nil
@@ -43,8 +37,6 @@
             return window
         }
 
-        /// The view drawn at `width` by `height` points, one pixel per point, or nil when it cannot be drawn
-        /// or a size is more than AppKit can be told.
         public static func image(_ view: some SwiftUI.View, width: Cardinal, height: Cardinal) -> CGImage? {
             guard let width = Int(exactly: width), let height = Int(exactly: height) else { return nil }
             return autoreleasepool {

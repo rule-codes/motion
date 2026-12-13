@@ -2,8 +2,6 @@
     import Test_Apple
     import Testing
 
-    /// The process's clock is a property of a whole process, so the test launches the fixture process and reads what it
-    /// found.
     @Suite(.deadline(.seconds(120))) struct `Clock Tests` {
         @Test func `a frame starts at its exact time cut to whole nanoseconds, so 30000 frames at 29.97 end at 1001 seconds`() {
             let found = Fixture.run(["frames"], inserting: true)

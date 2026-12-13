@@ -11,31 +11,18 @@
     import Thread
 
     extension Motion.Hosting.Picture {
-        /// The frames of a motion as pictures, drawn several at a time through one answer to "draw this picture",
-        /// which keeps what is shared from one frame to the next.
-        ///
-        /// `picture` gives the picture at a position, made in a turn of the answer's owner with what the pictures
-        /// made before it left there; it may fail as `Typesetting.Text` does, and the frame then fails with
-        /// `.building` at its position. A part of the picture that the answer keeps (an image that names its
-        /// picture) is drawn once for all the frames that show it.
         public struct Frames: Sendable {
             public var width: Cardinal
             public var height: Cardinal
             public var background: Picture::Picture.Color
             public var picture: @Sendable (Ordinal, Picture::Picture.Kept) throws(Typesetting.Error) -> Picture::Picture
 
-            /// Where what is made of each frame is kept and read back from, by a form with a name; nil to draw
-            /// every frame. Its edition must be that of the renderer behind `drawing`.
             public var store: Picture::Picture.Store?
 
-            /// The answer to "draw this picture" that every frame is made and drawn through.
             public var drawing: Picture::Picture.Drawing
 
-            /// How many frames are drawn at once.
             public let workers: Cardinal
 
-            /// Without a number of workers there are as many as the machine has logical processors, and none
-            /// counts as one. Without an answer it is `Picture.Drawing.cpu`, one for every copy of this value.
             public init(
                 width: Cardinal,
                 height: Cardinal,
@@ -54,7 +41,6 @@
                 self.workers = Swift.max(workers ?? Cardinal(UInt(Int(CPU.Logical.count))), 1)
             }
 
-            /// Frames whose pictures keep nothing from one to the next.
             public init(
                 width: Cardinal,
                 height: Cardinal,
@@ -80,13 +66,6 @@
     }
 
     extension Motion.Hosting.Picture.Frames {
-        /// The frames at some positions, each drawn at `width` by `height` over the background and handed to
-        /// `frame`, and what `frame` made of them in the order of the positions.
-        ///
-        /// At most twice `workers` frames are in work at once, each on a task of its own, so a frame that is dear
-        /// holds up no other. A frame is the one `Motion.Hosting.Picture.raster(_:width:height:over:)` draws,
-        /// before it is turned into the movie's pixels. The first frame that fails stops the rest from being started,
-        /// and its failure is thrown with its position.
         public func drawn<Frame: Sendable>(
             _ positions: [Ordinal],
             as frame: @escaping @Sendable (_ position: Ordinal, _ raster: Raster<Picture::Picture.Pixel>) -> Frame
@@ -94,18 +73,10 @@
             try await drawn(positions, as: Form(frame))
         }
 
-        /// `drawn(_:as:)` of what a form makes, which, with a store and a form with a name, is first looked for in
-        /// the store under the key of the frame's picture, the size, the background and the form's name for the
-        /// position, and when found is not drawn; what is drawn is kept there.
-        ///
-        /// A frame whose picture equals one drawn just before, or being drawn, is not drawn again: the form makes
-        /// it, at its own position, from the same raster.
         public func drawn<Frame: Sendable>(_ positions: [Ordinal], as form: Form<Frame>) async throws(Error) -> [Frame] {
             try await drawn(positions, as: form, recent: Recent())
         }
 
-        /// `drawn(_:as:)` with the pictures drawn last shared through `recent`, as a feed shares them from one
-        /// stretch to the next.
         func drawn<Frame: Sendable>(_ positions: [Ordinal], as form: Form<Frame>, recent: Recent) async throws(Error) -> [Frame] {
             let frames = self
             let run = await recent.run()
@@ -137,7 +108,6 @@
             return all
         }
 
-        /// The picture at a position, made by the answer's owner.
         func made(at position: Ordinal) async throws(Error) -> Picture::Picture {
             do throws(Typesetting.Error) {
                 return try await drawing.make(Picture::Picture.Making { [picture] kept throws(Typesetting.Error) in try picture(position, kept) })
@@ -146,8 +116,6 @@
             }
         }
 
-        /// The frame at one place among some positions, and the frames of the places that were waiting for the
-        /// same picture; none where another frame draws this one's picture.
         @concurrent
         func one<Frame: Sendable>(
             at place: Int,
@@ -224,7 +192,6 @@
             return File.Cache.Key(digest: hasher.finalize())
         }
 
-        /// The key of the frame at a position.
         @concurrent
         func key(
             at position: Ordinal,
@@ -239,15 +206,10 @@
             }
         }
 
-        /// The frames at some positions as a movie's frames, in the order of the positions, kept in the store
-        /// `Form.deflated`.
         public func rasters(_ positions: [Ordinal]) async throws(Error) -> [Raster<Pixel::Pixel.BGRA>] {
             try await drawn(positions, as: .deflated)
         }
 
-        /// A contact sheet: the frames at some positions, each made `columns` times as small along each side by
-        /// `Raster.resampled` with the box filter, and laid out `columns` to a row with a gap between them by
-        /// `Raster(tiling:columns:gap:fill:)`.
         public func sheet(
             _ positions: [Ordinal],
             columns: Cardinal,
@@ -264,23 +226,17 @@
             }
         }
 
-        /// The size of a frame on a sheet of so many columns: the frame's sides divided by the columns, rounded
-        /// down.
         public func tile(columns: Cardinal) -> (width: Cardinal, height: Cardinal) {
             let across = Swift.max(Int(clamping: columns), 1)
             return (Cardinal(UInt(Int(clamping: width) / across)), Cardinal(UInt(Int(clamping: height) / across)))
         }
 
-        /// A frame made smaller by `Raster.resampled` with the box filter, as a sheet tiles it.
         public static func shrunk(_ raster: Raster<Picture::Picture.Pixel>, width: Cardinal, height: Cardinal) -> Raster<Picture::Picture.Pixel> {
             raster.resampled(width: width, height: height, .box) { (from: Picture::Picture.Pixel, to: Picture::Picture.Pixel, parameter: Float) in
                 from.interpolated(to: to, at: parameter)
             }
         }
 
-        /// The first `count` frames, to be asked for one after another: a `Feed` that draws them a stretch at a
-        /// time, `ahead` frames to a stretch, and holds one stretch. Without `ahead` a stretch is four frames for
-        /// each worker.
         public func feed<Frame: Sendable>(
             first count: Cardinal,
             ahead: Cardinal? = nil,
@@ -289,13 +245,10 @@
             feed(first: count, ahead: ahead, as: Form(frame))
         }
 
-        /// `feed(first:ahead:as:)` of what a form makes, kept in and read from the store as `drawn(_:as:)` does.
         public func feed<Frame: Sendable>(first count: Cardinal, ahead: Cardinal? = nil, as form: Form<Frame>) -> Feed<Frame> {
             Feed(self, count: count, ahead: Swift.max(ahead ?? Cardinal(UInt(4 * Int(clamping: workers))), 1), form)
         }
 
-        /// The first `count` frames as a movie's frames, to be asked for one after another, which is how
-        /// `Motion.Encoding.write(frames:to:raster:)` asks; kept in the store `Form.deflated`.
         public func feed(first count: Cardinal, ahead: Cardinal? = nil) -> Feed<Raster<Pixel::Pixel.BGRA>> {
             feed(first: count, ahead: ahead, as: .deflated)
         }

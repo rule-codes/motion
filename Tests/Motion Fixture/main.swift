@@ -4,8 +4,6 @@
     import Clock_Interposed
     import Motion_SwiftUI_AppKit
 
-    /// The process the clock and live host tests launch: a virtual clock needs a process of its own, with the
-    /// interposition library in it from launch. Each mode prints `key=value` lines for its test to read.
     let arguments = CommandLine.arguments
     switch arguments.dropFirst().first {
     case "frames":

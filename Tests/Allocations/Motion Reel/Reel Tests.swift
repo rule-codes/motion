@@ -30,10 +30,16 @@
         static let reelPositions: [Ordinal] = [0, 1]
         static let reelInstants: [Rational] = [.zero, Rate.thirty.centre(of: 1)]
         static let reelProof = Motion.Reel<Int>.Proof(sheets: [Motion.Reel<Int>.Sheet(frames: [0, 1], columns: 2)], stills: [0])
+        static let reelStorePath: File.Path = {
+            do throws(Path.Error) { return try File.Path(validating: "/tmp/motion-allocations-store") } catch { preconditionFailure("\(error)") }
+        }()
         static let reelStore: Picture.Store = {
-            let path = try! File.Path(validating: "/tmp/motion-allocations-store")
-            try? File.Directory(path).create.recursive()
-            return Picture.Store.cpu(File.Cache(File.Directory(path)))
+            do throws(File.System.Create.Directory.Error) {
+                try File.Directory(reelStorePath).create.recursive()
+                return Picture.Store.cpu(File.Cache(File.Directory(reelStorePath)))
+            } catch {
+                preconditionFailure("\(error)")
+            }
         }()
         static let reelFailure = Motion.Hosting.Picture.Frames.Error.sheet(.count)
 
@@ -93,7 +99,7 @@
         @Test
         func `Motion.Reel.picture(at:keeping:) builds the picture`() {
             // CEILING: what is kept, the drawings built and the picture's elements.
-            Self.record("Motion.Reel.picture(at:keeping:)", expected: 148) { Benchmark.consume(try? Self.reel.picture(at: 0)) }
+            Self.record("Motion.Reel.picture(at:keeping:)", expected: 148) { do throws(Motion.Reel<Int>.Error) { Benchmark.consume(try Self.reel.picture(at: 0)) } catch { Issue.record(error) } }
         }
 
         @Test
@@ -139,7 +145,7 @@
         @Test
         func `Motion.Reel.rate(every:) is counted`() {
             // CEILING: the frequency is divided in Rational arithmetic of allocated Integers (rule-codes/rational).
-            Self.record("Motion.Reel.rate(every:)", expected: 13) { Benchmark.consume(try? Self.reel.rate(every: 2)) }
+            Self.record("Motion.Reel.rate(every:)", expected: 13) { do throws(Motion.Take.Error) { Benchmark.consume(try Self.reel.rate(every: 2)) } catch { Issue.record(error) } }
         }
 
         @Test
@@ -151,25 +157,33 @@
         @Test
         func `Motion.Reel.prints(_:of:workers:store:drawing:) prints the proof`() async {
             // CEILING: the frames are drawn on tasks of a task group, and the sheets and stills written.
-            Self.record("Motion.Reel.prints(_:of:workers:store:drawing:)", expected: 653) { Benchmark.consume(try? await Self.reel.prints(Self.reelProof, workers: 1)) }
+            Self.record("Motion.Reel.prints(_:of:workers:store:drawing:)", expected: 653) {
+                do throws(Motion.Reel<Int>.Error) { Benchmark.consume(try await Self.reel.prints(Self.reelProof, workers: 1)) } catch { Issue.record(error) }
+            }
         }
 
         @Test
         func `Motion.Reel.take(of:every:workers:store:drawing:) draws the take`() async {
             // CEILING: the frames are drawn on tasks of a task group and compressed.
-            Self.record("Motion.Reel.take(of:every:workers:store:drawing:)", expected: 1608) { Benchmark.consume(try? await Self.reel.take(workers: 1)) }
+            Self.record("Motion.Reel.take(of:every:workers:store:drawing:)", expected: 1608) {
+                do throws(Motion.Reel<Int>.Error) { Benchmark.consume(try await Self.reel.take(workers: 1)) } catch { Issue.record(error) }
+            }
         }
 
         @Test
         func `Motion.Reel.key(of:every:store:) keys the frames`() async {
             // CEILING: each frame's picture is made and keyed on tasks of a task group.
-            Self.record("Motion.Reel.key(of:every:store:)", expected: 1441) { Benchmark.consume(try? await Self.reel.key(store: Self.reelStore)) }
+            Self.record("Motion.Reel.key(of:every:store:)", expected: 1441) {
+                do throws(Motion.Reel<Int>.Error) { Benchmark.consume(try await Self.reel.key(store: Self.reelStore)) } catch { Issue.record(error) }
+            }
         }
 
         @Test
         func `Motion.Reel.frames(at:of:workers:store:drawing:) draws the frames`() async {
             // CEILING: the frames are drawn on tasks of a task group.
-            Self.record("Motion.Reel.frames(at:of:workers:store:drawing:)", expected: 505) { Benchmark.consume(try? await Self.reel.frames(at: Self.reelInstants, workers: 1)) }
+            Self.record("Motion.Reel.frames(at:of:workers:store:drawing:)", expected: 505) {
+                do throws(Motion.Hosting.Picture.Frames.Error) { Benchmark.consume(try await Self.reel.frames(at: Self.reelInstants, workers: 1)) } catch { Issue.record(error) }
+            }
         }
     }
 #endif

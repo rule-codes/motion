@@ -2,7 +2,6 @@
     import SwiftUI
 
     extension Motion.Hosting.Live.Fence {
-        /// The band: sixteen cells, each black, red, green or blue, spelling `number` in base 4.
         struct Band {
             let fence: Motion.Hosting.Live.Fence
             let cell: Double

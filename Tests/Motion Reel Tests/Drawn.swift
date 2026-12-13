@@ -1,9 +1,7 @@
 #if Timeline
     import Picture
 
-    /// Pictures the tests draw.
     enum Drawn {
-        /// A rectangle filled with one colour, from its top left corner and its size.
         static func rectangle(_ x: Double, _ y: Double, _ width: Double, _ height: Double, _ color: Picture.Color) -> Picture.Element {
             let corners: [Picture.Plane.Point<2>] = [.init([x, y]), .init([x + width, y]), .init([x + width, y + height]), .init([x, y + height])]
             let sides = zip(corners, corners.dropFirst() + corners.prefix(1)).map { start, end in
@@ -13,7 +11,6 @@
             return .shape(Picture.Shape(path, fill: .init(.solid(color))))
         }
 
-        /// A part that is the same in every frame, as an image that names its picture.
         static let still: Picture.Image = Picture.Image(
             [
                 rectangle(0, 0, 12, 12, Picture.Color(red: 0.1, green: 0.2, blue: 0.5)),
@@ -29,8 +26,6 @@
             return .shape(shape)
         }
 
-        /// The picture at a position, 48 by 30: something that moves and a blurred layer, over the part that stays,
-        /// shown twice.
         @Sendable static func picture(_ position: Ordinal) -> Picture {
             let step = Double(Int(bitPattern: position))
             var moved = still

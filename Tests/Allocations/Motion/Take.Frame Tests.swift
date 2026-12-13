@@ -19,13 +19,13 @@
         func `Motion.Take.Frame.init(width:height:compressed:) checks the bytes`() {
             // CEILING: the raster inflated to check the digest.
             Self.record("Motion.Take.Frame.init(width:height:compressed:)", expected: 4) {
-                Benchmark.consume(try? Motion.Take.Frame(width: 4, height: 2, compressed: Self.takeCompressedFrame.compressed!))
+                do throws(Motion.Take.Error) { Benchmark.consume(try Motion.Take.Frame(width: 4, height: 2, compressed: Self.takeCompressedFrame.compressed!)) } catch { Issue.record(error) }
             }
         }
 
         @Test
         func `Motion.Take.Frame.raster() allocates nothing`() {
-            Self.record("Motion.Take.Frame.raster()", expected: 0) { Benchmark.consume(try? Self.takeFrame.raster()) }
+            Self.record("Motion.Take.Frame.raster()", expected: 0) { do throws(Motion.Take.Error) { Benchmark.consume(try Self.takeFrame.raster()) } catch { Issue.record(error) } }
         }
 
         @Test

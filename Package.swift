@@ -49,7 +49,7 @@ let package = Package(
         .package(url: "https://github.com/rule-codes/picture", branch: "main", traits: ["CPU", "Coder", "Drawing", "Metal", "FileCache", "PNG"]),
         .package(url: "https://github.com/rule-codes/test", branch: "main", traits: ["Text"]),
         .package(url: "https://github.com/rule-codes/lock", branch: "main"),
-        .package(url: "https://github.com/rule-codes/clock", branch: "main"),
+        .package(url: "https://github.com/rule-codes/clock", branch: "main", traits: ["Interposed"]),
         .package(url: "https://github.com/rule-codes/path", branch: "main"),
         .package(url: "https://github.com/rule-codes/formatter", branch: "main", traits: ["Number"]),
         .package(url: "https://github.com/rule-codes/file-system", branch: "main"),

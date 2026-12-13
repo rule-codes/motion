@@ -20,7 +20,6 @@
         static let height: Cardinal = 30
         static let paper = Picture.Color(red: 0.96, green: 0.94, blue: 0.9)
 
-        /// A part that is the same in every frame, as an image that names its picture.
         static let still: Picture.Image = Picture.Image(
             [
                 Tests.rectangle(0, 0, 12, 12, Picture.Color(red: 0.1, green: 0.2, blue: 0.5)),
@@ -36,7 +35,6 @@
             return .shape(shape)
         }
 
-        /// The picture at a position: something that moves, over the part that stays, shown twice.
         @Test func `frames kept in a store are read back as drawing gives them, in the form asked for`() async throws {
             let path = Scratch.path()
             let store = Picture.Store.cpu(File.Cache(File.Directory(try File.Path(validating: path))))
@@ -140,7 +138,6 @@
             var count = 0
         }
 
-        /// The position whose picture a held frame shows: 2 up to 6, and 9 after.
         static func shown(_ position: Ordinal) -> Ordinal { Int(bitPattern: position) < 6 ? 2 : 9 }
 
         @Test func `a picture held over frames is drawn once, and each of its frames is made at its own position`() async throws {

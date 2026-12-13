@@ -14,7 +14,6 @@
         )
 
         @Test func `a damaged frame of a take file drawn in a reel fails with the frame's position and the take's own reason`() async throws {
-            // A still of two frames, then a take read from a file whose first frame is damaged on disk.
             let take = try Self.take([0, 1, 2], rate: .ntsc)
             let directory = try File.Path(validating: Scratch.path())
             try File.Directory(directory).create.recursive()

@@ -7,22 +7,6 @@
     public import SwiftUI
 
     extension Motion.Hosting {
-        /// Draws a view the way the screen does, on the GPU through the window server, and captures it
-        /// with ScreenCaptureKit.
-        ///
-        /// A borderless window one level below the desktop holds a fresh hosting view each frame, so
-        /// it is never seen and no state carries over. Its layer clock is frozen, so live animations
-        /// such as a spinning progress view cannot tick between frames. Below the picture a one-point
-        /// fence band of sixteen cells, each black, red, green or blue, spells the capture's own number
-        /// in base 4; a capture counts only when it shows exactly that number, so no other frame is
-        /// ever taken for this one. Captures take turns: one that starts while another is drawing
-        /// waits for it, and `forget()` takes effect once the capture in progress is done. The window measures whole points and is captured at its own
-        /// pixel size, so the picture is never resampled. Hit testing is off, and the window drops
-        /// pointer events and reports the pointer far away, so a pointer in that corner of the screen
-        /// can hardly hover a view in the picture.
-        ///
-        /// It needs Screen Recording permission, and one process at a time: with several processes
-        /// capturing at once, ScreenCaptureKit's calls stop returning.
         @MainActor public enum Window {
         }
     }
@@ -42,13 +26,10 @@
 
         static var opened = 0
 
-        /// How long the hosts wait for one answer from ScreenCaptureKit before the frame fails. A capture
-        /// takes milliseconds; one that has not come back by now is not coming.
         static var limit: Swift.Duration = .seconds(10)
     }
 
     extension Motion.Hosting.Window {
-        /// Closes the window, so the next frame starts from a new one; during a capture, once it is done.
         public static func forget() {
             guard !drawing else {
                 forgetting = true
@@ -82,10 +63,8 @@
             waiting.removeFirst().resume()
         }
 
-        /// The fence's sixteen base-4 digits for capture `number`, least significant first.
         static func digits(_ number: Int) -> [Int] { (0..<16).map { number >> (2 * $0) & 3 } }
 
-        /// The digit a fence cell shows: black 0, red 1, green 2, blue 3, or nil for anything else.
         static func digit(red: UInt8, green: UInt8, blue: UInt8) -> Int? {
             switch (red > 200, green > 200, blue > 200, red < 50, green < 50, blue < 50) {
             case (false, false, false, true, true, true): 0
@@ -100,7 +79,6 @@
             Color(.sRGB, red: digit == 1 ? 1 : 0, green: digit == 2 ? 1 : 0, blue: digit == 3 ? 1 : 0)
         }
 
-        /// Pixels per point on the main screen.
         static var scale: Int { Int(NSScreen.main?.backingScaleFactor ?? 1) }
 
         static func ready(width: Int, height: Int) async -> (Sealed, Motion.Hosting.Capture)? {
@@ -128,10 +106,6 @@
             return (window, capture)
         }
 
-        /// The view drawn at `width` by `height` pixels, or nil when it cannot be captured.
-        ///
-        /// Both sizes must be whole points on the main screen: even numbers on a Retina display. A size
-        /// beyond 32 bits, more than the window server can be told, is nil too.
         public static func raster(_ view: some SwiftUI.View, width: Cardinal, height: Cardinal) async -> Raster<Pixel.BGRA>? {
             guard let width = Int(exactly: width), let height = Int(exactly: height), width <= Int(Int32.max), height <= Int(Int32.max) else { return nil }
             let scale = scale
@@ -179,7 +153,6 @@
     }
 
     extension Motion.Hosting.Window {
-        /// The top `rows` rows of a capture: the picture without the fence band below it.
         static func picture(_ fenced: Raster<Pixel.BGRA>, rows: Cardinal) -> Raster<Pixel.BGRA>? {
             do throws(Raster<Pixel.BGRA>.Error) {
                 return try fenced.cropped(to: .init(x: 0, y: 0, width: fenced.width, height: rows))

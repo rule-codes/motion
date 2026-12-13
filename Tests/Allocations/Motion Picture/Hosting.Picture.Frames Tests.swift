@@ -56,44 +56,58 @@
             // CEILING: a fresh feed draws its first stretch on tasks of their own.
             Self.record("Motion.Hosting.Picture.Frames.Feed.frame(at:)", expected: 80) {
                 let feed = Self.framesPicture.feed(first: 2, ahead: 1)
-                Benchmark.consume(try? await feed.frame(at: 0))
+                do throws(Motion.Hosting.Picture.Frames.Error) { Benchmark.consume(try await feed.frame(at: 0)) } catch { Issue.record(error) }
             }
         }
 
         @Test
         func `Motion.Hosting.Picture.Frames.drawn(_:as:) of a function draws the frames`() async {
             // CEILING: the frames are drawn on tasks of a task group.
-            Self.record("Motion.Hosting.Picture.Frames.drawn(_:as:)", expected: 105) { Benchmark.consume(try? await Self.framesPicture.drawn(Self.framesPositions, as: { position, _ in position })) }
+            Self.record("Motion.Hosting.Picture.Frames.drawn(_:as:)", expected: 105) {
+                do throws(Motion.Hosting.Picture.Frames.Error) { Benchmark.consume(try await Self.framesPicture.drawn(Self.framesPositions, as: { position, _ in position })) } catch {
+                    Issue.record(error)
+                }
+            }
         }
 
         @Test
         func `Motion.Hosting.Picture.Frames.drawn(_:as:) of a form draws the frames`() async {
             // CEILING: the frames are drawn on tasks of a task group.
-            Self.record("Motion.Hosting.Picture.Frames.drawn(_:as:)", expected: 105) { Benchmark.consume(try? await Self.framesKeeping.drawn(Self.framesPositions, as: .take)) }
+            Self.record("Motion.Hosting.Picture.Frames.drawn(_:as:)", expected: 105) {
+                do throws(Motion.Hosting.Picture.Frames.Error) { Benchmark.consume(try await Self.framesKeeping.drawn(Self.framesPositions, as: .take)) } catch { Issue.record(error) }
+            }
         }
 
         @Test
         func `Motion.Hosting.Picture.Frames.rasters(_:) draws the frames`() async {
             // CEILING: the frames are drawn on tasks of a task group.
-            Self.record("Motion.Hosting.Picture.Frames.rasters(_:)", expected: 82) { Benchmark.consume(try? await Self.framesPicture.rasters(Self.framesPositions)) }
+            Self.record("Motion.Hosting.Picture.Frames.rasters(_:)", expected: 82) {
+                do throws(Motion.Hosting.Picture.Frames.Error) { Benchmark.consume(try await Self.framesPicture.rasters(Self.framesPositions)) } catch { Issue.record(error) }
+            }
         }
 
         @Test
         func `Motion.Hosting.Picture.Frames.sheet(_:columns:gap:fill:) draws the sheet`() async {
             // CEILING: the tiles are drawn on tasks of a task group and laid out.
-            Self.record("Motion.Hosting.Picture.Frames.sheet(_:columns:gap:fill:)", expected: 161) { Benchmark.consume(try? await Self.framesPicture.sheet(Self.framesPositions, columns: 2)) }
+            Self.record("Motion.Hosting.Picture.Frames.sheet(_:columns:gap:fill:)", expected: 161) {
+                do throws(Motion.Hosting.Picture.Frames.Error) { Benchmark.consume(try await Self.framesPicture.sheet(Self.framesPositions, columns: 2)) } catch { Issue.record(error) }
+            }
         }
 
         @Test
         func `Motion.Hosting.Picture.Frames.key(of:as:) without a store is counted`() async {
             // CEILING: the async call itself, though nothing is keyed without a store.
-            Self.record("Motion.Hosting.Picture.Frames.key(of:as:)", expected: 3) { Benchmark.consume(try? await Self.framesPicture.key(of: Self.framesPositions, as: .take)) }
+            Self.record("Motion.Hosting.Picture.Frames.key(of:as:)", expected: 3) {
+                do throws(Motion.Hosting.Picture.Frames.Error) { Benchmark.consume(try await Self.framesPicture.key(of: Self.framesPositions, as: .take)) } catch { Issue.record(error) }
+            }
         }
 
         @Test
         func `Motion.Hosting.Picture.Frames.png(_:) writes the PNG`() {
             // CEILING: the image, its filtered rows and the compressed bytes.
-            Self.record("Motion.Hosting.Picture.Frames.png(_:)", expected: 25) { Benchmark.consume(try? Motion.Hosting.Picture.Frames.png(Self.framesWorking)) }
+            Self.record("Motion.Hosting.Picture.Frames.png(_:)", expected: 25) {
+                do throws(W3C.PNG.Image.Error) { Benchmark.consume(try Motion.Hosting.Picture.Frames.png(Self.framesWorking)) } catch { Issue.record(error) }
+            }
         }
 
         @Test

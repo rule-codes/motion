@@ -9,19 +9,6 @@
     public import SwiftUI
 
     extension Motion.Hosting {
-        /// Hosts one live view for a whole run of frames and steps its time, so the view's own animations
-        /// advance by exactly one frame per frame and never with the wall clock.
-        ///
-        /// Where `Window` gives each frame a fresh view, `Live` keeps one: state, running animations and
-        /// effects carry over, as in the app the view comes from. The view first runs on the machine's clock
-        /// for a warm-up, so what it does on appearing is over. Then the process's clock is frozen through
-        /// swift-clock-interposed's `Clock.Interposed` and the host's layer time is stopped. Each `frame` moves
-        /// both one frame on, applies the caller's change and draws it in the same turn, gives the run loop some
-        /// wall time, and captures the window until a capture shows this frame's fence and the next capture is
-        /// the same picture.
-        ///
-        /// It needs Screen Recording permission, one capturing process at a time, and the `Clock Interposed
-        /// Interposition` library in the process from launch.
         @MainActor public final class Live {
             let window: Motion.Hosting.Window.Sealed
             let screen: Motion.Hosting.Capture
@@ -33,17 +20,12 @@
             let scale: Int
             let settle: Swift.Duration
 
-            /// The rate frames are stepped at.
             public let rate: Rate
 
-            /// The frame the next call to `frame` draws.
             public private(set) var position: Ordinal
 
             var closed = false
 
-            /// Shows `view` at `width` by `height` pixels, lets it run for `warm` on the machine's clock, then
-            /// freezes time at the start of frame zero. `settle` is the wall time each frame is given to draw
-            /// before it is captured.
             public init(
                 _ view: some SwiftUI.View,
                 width: Cardinal,
@@ -120,19 +102,6 @@
     }
 
     extension Motion.Hosting.Live {
-        /// Moves time on by one frame and draws the frame at `position`.
-        ///
-        /// Time moves first: the process's clock and the host's layer time both go one frame's duration on,
-        /// to the exact start of the frame after `position` counted from the freeze. In the same turn, before
-        /// the run loop can draw anything at the new time, `change` runs with the frame's position (it is
-        /// where the caller changes what the view shows for this frame) and the host lays the view out and
-        /// draws it. A change drawn later than the first draw at its time would have its animations begin a
-        /// frame late, now and then; and under a frozen clock an update SwiftUI puts off waits on a run-loop
-        /// timer that does not fire until the clock has passed it. Then the run loop gets `settle` of wall
-        /// time, in which what the change set off elsewhere (a task, a stream, an effect) reaches the view,
-        /// and the host draws once more, so that this frame shows it and not the next. The picture returned
-        /// is a capture that showed this frame's fence and was followed by an identical capture. `position`
-        /// goes up only when a picture is returned.
         public func frame(_ change: (Ordinal) -> Void = { _ in }) async throws(Error) -> Raster<Pixel.BGRA> {
             guard !closed else { throw .closed }
             await Motion.Hosting.Window.turn()
@@ -157,7 +126,6 @@
             return picture
         }
 
-        /// Lays the view out and draws it now, whatever SwiftUI has put off.
         func draw() {
             window.contentView?.needsLayout = true
             window.contentView?.layoutSubtreeIfNeeded()
@@ -165,7 +133,6 @@
             CATransaction.flush()
         }
 
-        /// Closes the window. The process's clock stays frozen where it stands.
         public func close() {
             closed = true
             window.close()
@@ -173,7 +140,6 @@
     }
 
     extension Motion.Hosting.Live {
-        /// A capture of the window that shows capture `number` and is followed by an identical capture.
         func capture(_ frame: Ordinal, number: Int) async throws(Error) -> Raster<Pixel.BGRA> {
             var refused = "it never showed its fence"
             let (screen, limit) = (screen, Motion.Hosting.Window.limit)
@@ -196,10 +162,6 @@
             }
         }
 
-        /// Takes captures with `shot`, up to forty pairs, until one shows `number` in its band and the capture
-        /// after it is the same picture, band included; gives that picture without its band. Fails with
-        /// `.unsettled` when captures showed the number but no two in a row agreed, and with `.capture` and
-        /// `reason` when none showed it. A `shot` that throws ends the frame there, with what it threw.
         static func settled(
             _ frame: Ordinal,
             number: Int,
@@ -229,7 +191,6 @@
 
         static func bytes(_ image: CGImage) -> CFData? { image.dataProvider?.data }
 
-        /// Whether `image` is a capture of a `width` by `height` picture whose band below it spells `number`.
         static func shows(_ image: CGImage, number: Int, width: Int, height: Int, scale: Int) -> Bool {
             guard image.bitsPerPixel == 32, image.width == width, image.height == height + scale, let data = Self.bytes(image) else { return false }
             let row = (height + scale / 2) * image.bytesPerRow
@@ -244,8 +205,6 @@
     }
 
     extension Motion.Hosting.Live {
-        /// The next `count` frames, drawn one after another by `frame(_:)` with the same change, as a take at the
-        /// host's rate. A frame that fails fails the take with its error, and the frames drawn before it are lost.
         public func take(_ count: Cardinal, _ change: (Ordinal) -> Void = { _ in }) async throws(Error) -> Motion.Take {
             var rasters: [Raster<Pixel.BGRA>] = []
             for _ in 0..<Int(clamping: count) {

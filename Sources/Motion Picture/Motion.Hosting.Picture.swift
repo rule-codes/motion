@@ -6,20 +6,10 @@
     import Dependency
 
     extension Motion.Hosting {
-        /// Draws a picture, where the other hosts draw a view.
-        ///
-        /// It asks the renderer in the current `Dependency.Scope` to draw, which is `Picture.Renderer.cpu`
-        /// unless the caller set another with `Dependency.Scope.with`. It needs no window, no screen and no
-        /// permission, and it holds no state, so frames can be drawn on any thread and in any order.
         public enum Picture {}
     }
 
     extension Motion.Hosting.Picture {
-        /// The picture drawn at `width` by `height` pixels over `background`, as a frame.
-        ///
-        /// The picture's point (x, y) is the frame's position (x, y), the first row on top. It is drawn
-        /// in linear light and then turned into the frame's sRGB pixels one by one. A renderer that
-        /// fails gives no frame, and its failure is thrown as it is.
         public static func raster(
             _ picture: Picture::Picture,
             width: Cardinal,

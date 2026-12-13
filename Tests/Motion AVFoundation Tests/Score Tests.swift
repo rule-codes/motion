@@ -10,7 +10,6 @@
 
     extension `Encoding Tests` {
         @Suite(.deadline(.seconds(180))) struct `Score Tests` {
-            /// A sine tone of 440 Hz at half level, stereo, 48 kHz, written as AAC.
             static func tone(seconds: Int) throws -> URL {
                 let url = Scratch.url(".m4a")
                 let format = try #require(AVAudioFormat(standardFormatWithSampleRate: 48_000, channels: 2))
@@ -29,7 +28,6 @@
                 return url
             }
 
-            /// The time range a track of a movie covers, in seconds.
             static func span(_ url: URL, _ type: AVMediaType) async throws -> (start: Double, end: Double) {
                 let track = try #require(try await AVURLAsset(url: url).loadTracks(withMediaType: type).first)
                 let range = try await track.load(.timeRange)
@@ -88,7 +86,6 @@
                 #expect(inspection.frames == 3)
             }
 
-            /// A movie of 30 frames with the same tone under it twice, as two sound tracks.
             static func twice() async throws -> URL {
                 let picture = try await `Encoding Tests`.written(rate: .thirty, frames: 30)
                 let tone = AVURLAsset(url: try Self.tone(seconds: 1))
@@ -127,8 +124,6 @@
                 #expect(!FileManager.default.fileExists(atPath: small.path))
             }
 
-            /// A frame of the gradient with dark bars four pixels wide every forty pixels across and down, so that
-            /// a scale meets both smooth colour and hard edges, among them the edges of the picture.
             static func barred(_ index: Ordinal, width: Int, height: Int) -> Raster<Pixel.BGRA>? {
                 guard var bytes = `Encoding Tests`.gradient(index, width: width, height: height)?.bytes else { return nil }
                 for y in (0..<height) {
@@ -145,7 +140,6 @@
                 }
             }
 
-            /// Two pixels mixed level by level in their encoded form, `t` of the way from the first to the second.
             static func mix(_ p: Pixel.BGRA, _ q: Pixel.BGRA, _ t: Float) -> Pixel.BGRA {
                 func level(_ a: UInt8, _ b: UInt8) -> UInt8 { UInt8((Float(a) + (Float(b) - Float(a)) * t).rounded()) }
                 let alpha = level(p.alpha, q.alpha)
@@ -157,8 +151,6 @@
                 ) ?? p
             }
 
-            /// Peak signal-to-noise ratio in dB over the colour channels of the pixels in the outermost `ring`
-            /// rows and columns of two frames of one size.
             static func edges(_ a: Raster<Pixel.BGRA>, _ b: Raster<Pixel.BGRA>, ring: Int) -> Double {
                 let (width, height) = (Int(clamping: a.width), Int(clamping: a.height))
                 let (p, q) = (a.bytes, b.bytes)
@@ -193,14 +185,11 @@
                     }
                     let (nearest, box, triangle) = (measured[0], measured[1], measured[2])
                     #expect(triangle.whole >= 29 && triangle.edges >= 27, "triangle: \(triangle)")
-                    // The scaler is the machine's own: a hosted Mac's lands a fraction of a dB nearer nearest than
-                    // triangle, so only box is ranked below it.
                     #expect(triangle.whole > box.whole, "nearest \(nearest), box \(box), triangle \(triangle)")
                     #expect(triangle.whole - triangle.edges <= 4, "triangle: \(triangle)")
                 }
             }
 
-            /// A frame of grain, the same for a position in every run, which the encoder cannot make small.
             static func grain(_ index: Ordinal) -> Raster<Pixel.BGRA>? {
                 var state = UInt64(Int(exactly: index) ?? 0) &* 0x9E37_79B9_7F4A_7C15 | 1
                 let bytes = (0..<(320 * 180)).flatMap { _ -> [UInt8] in
@@ -214,7 +203,6 @@
                 }
             }
 
-            /// A scored movie of 60 frames of grain at 320 × 180, its sound under it.
             static func scored() async throws -> URL {
                 let picture = Scratch.url(".mp4")
                 try await Motion.Encoding(Motion.Format(width: 320, height: 180, rate: .thirty)).write(frames: 60, to: picture.file) { grain($0) }
