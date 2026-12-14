@@ -1,9 +1,9 @@
 #if Timeline
-    import Lock
     import Motion
     import Motion_Reel
     import Picture
     import Picture_PNG
+    import Synchronization
     import Test_Apple
     import Testing
     import Timeline
@@ -307,16 +307,20 @@
             #expect(some == Reel.Proof(sheets: [Reel.Sheet(frames: [4, 5, 6], columns: 10)], stills: [4, 5, 6]))
         }
 
-        struct Built {
-            var count = 0
-            var parts: [String: Int] = [:]
+        final class Built: Sendable {
+            struct Counts {
+                var count = 0
+                var parts: [String: Int] = [:]
+            }
+
+            let counts = Mutex(Counts())
         }
 
         @Test func `asking for frames of one part builds that part's drawing once and no other part's`() async throws {
-            let built = Lock(Built())
+            let built = Built()
             func part(_ key: String, frames: Cardinal) -> Reel.Part {
                 Reel.Part(key, frames: frames) {
-                    built.withLock { $0.parts[key, default: 0] += 1 }
+                    built.counts.withLock { $0.parts[key, default: 0] += 1 }
                     return { frame in [Tests.rectangle(Double(Int(bitPattern: frame.position)), 2, 5, 6, .white)] }
                 }
             }
@@ -324,14 +328,14 @@
             #expect(reel.frames == 9)
             #expect(reel.place(of: 5)?.key == "b")
             #expect(reel.positions(of: ["b"]) == [3, 4, 5, 6])
-            #expect(built.withLock { $0.parts.isEmpty })
+            #expect(built.counts.withLock { $0.parts.isEmpty })
             let frames = try await reel.hosting(["b"], workers: 3).rasters([0, 1, 2, 3])
             #expect(frames.count == 4)
-            #expect(built.withLock { $0.parts } == ["b": 1])
+            #expect(built.counts.withLock { $0.parts } == ["b": 1])
             let kept = Picture.Kept()
             _ = try reel.picture(at: 1, keeping: kept)
             _ = try reel.picture(at: 2, keeping: kept)
-            #expect(built.withLock { $0.parts } == ["a": 1, "b": 1])
+            #expect(built.counts.withLock { $0.parts } == ["a": 1, "b": 1])
         }
 
         @Test func `a scene's part built on demand draws as the scene's part drawn at once`() throws {
@@ -344,16 +348,16 @@
         }
 
         @Test func `a part whose building fails fails the reel's drawing with its key and that failure, built once`() async throws {
-            let built = Lock(Built())
+            let built = Built()
             let failing = Reel.Part("broken", frames: 2) { () throws(Typesetting.Error) in
-                built.withLock { $0.count += 1 }
+                built.counts.withLock { $0.count += 1 }
                 throw .size
             }
             let reel = Reel(Motion.Format(width: Self.width, height: Self.height, rate: .ntsc), parts: [Self.part("a", frames: 2, .white), failing])
             let kept = Picture.Kept()
             #expect(throws: Reel.Error.building("broken", .size)) { try reel.picture(at: 2, keeping: kept) }
             #expect(throws: Reel.Error.building("broken", .size)) { try reel.picture(at: 3, keeping: kept) }
-            #expect(built.withLock { $0.count } == 1)
+            #expect(built.counts.withLock { $0.count } == 1)
             #expect(try reel.picture(at: 1) != .empty)
             await #expect(throws: Motion.Hosting.Picture.Frames.Error.building(.size, at: 1)) {
                 try await reel.hosting(["broken"], workers: 1).rasters([1])
@@ -365,10 +369,10 @@
         }
 
         @Test func `a layer built on demand is built once, by the first frame it is laid over, and draws as one drawn at once`() async throws {
-            let built = Lock(Built())
+            let built = Built()
             let ready = Self.layer(at: .ntsc)
             let later = Reel.Layer("bar", over: ready.lifetime) {
-                built.withLock { $0.count += 1 }
+                built.counts.withLock { $0.count += 1 }
                 return { frame in
                     do throws(Reel.Error) {
                         return try ready.picture(frame)
@@ -380,27 +384,27 @@
             let reel = Reel(Motion.Format(width: Self.width, height: Self.height, rate: .ntsc), over: Picture.Color(gray: 0.5), parts: Self.parts, layers: [later])
             #expect(reel.positions(ofLayer: "bar") == [4, 5, 6])
             _ = try reel.picture(at: 2)
-            #expect(built.withLock { $0.count } == 0)
+            #expect(built.counts.withLock { $0.count } == 0)
             let expected = try await Self.reel(layered: true).hosting(workers: 3).rasters(reel.positions())
             let frames = try await reel.hosting(workers: 3).rasters(reel.positions())
             #expect(frames == expected)
-            #expect(built.withLock { $0.count } == 1)
+            #expect(built.counts.withLock { $0.count } == 1)
         }
 
         @Test func `a layer whose building fails fails the frames it is laid over with its key, and no other frame`() async throws {
-            let built = Lock(Built())
+            let built = Built()
             let failing = Reel.Layer("words", over: Rate.ntsc.start(of: 4)..<Rate.ntsc.start(of: 6)) { () throws(Typesetting.Error) in
-                built.withLock { $0.count += 1 }
+                built.counts.withLock { $0.count += 1 }
                 throw .size
             }
             let reel = Reel(Motion.Format(width: Self.width, height: Self.height, rate: .ntsc), parts: Self.parts, layers: [Self.layer(at: .ntsc), failing])
             #expect(try reel.picture(at: 3) != .empty)
             #expect(try reel.picture(at: 6) != .empty)
-            #expect(built.withLock { $0.count } == 0)
+            #expect(built.counts.withLock { $0.count } == 0)
             let kept = Picture.Kept()
             #expect(throws: Reel.Error.building("words", .size)) { try reel.picture(at: 4, keeping: kept) }
             #expect(throws: Reel.Error.building("words", .size)) { try reel.picture(at: 5, keeping: kept) }
-            #expect(built.withLock { $0.count } == 1)
+            #expect(built.counts.withLock { $0.count } == 1)
             await #expect(throws: Motion.Hosting.Picture.Frames.Error.building(.size, at: 1)) {
                 try await reel.hosting(["b"], workers: 1).rasters([1])
             }

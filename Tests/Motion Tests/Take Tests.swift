@@ -1,7 +1,7 @@
 import Byte
 import FIPS_180_4
-import Lock
 import Motion
+import Synchronization
 import Testing
 
 @Suite struct `Take Tests` {
@@ -101,12 +101,12 @@ import Testing
         return (head, frames, writer.tail())
     }
 
-    struct Asked: Sendable {
+    final class Asked: Sendable {
         struct State {
             var ranges: [Range<UInt64>] = []
         }
 
-        let state = Lock(State())
+        let state = Mutex(State())
 
         var ranges: [Range<UInt64>] { state.withLock { $0.ranges } }
 

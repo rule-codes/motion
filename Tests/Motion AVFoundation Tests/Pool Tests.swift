@@ -5,7 +5,6 @@
     import Thread
     import Foundation
     import Motion
-    import Lock
     import Test_Apple
     import Testing
 
@@ -29,16 +28,19 @@
                 return count
             }
 
-            static func busy(within seconds: Double, _ work: @escaping @Sendable () async -> Void) async -> (blocked: Int, ended: Bool) {
+            static func busy(
+                within seconds: Double,
+                _ work: @escaping @Sendable () async -> (any Swift.Error)?
+            ) async -> (blocked: Int, ended: Bool, failure: (any Swift.Error)?) {
                 let run = await busy(work, arriving: 10) { done in Self.count(done, 1, within: seconds) == 1 }
-                return (run.blocked, run.outcome)
+                return (run.blocked, run.outcome, run.failure)
             }
 
             static func busy<Outcome: Sendable>(
-                _ work: @escaping @Sendable () async -> Void,
+                _ work: @escaping @Sendable () async -> (any Swift.Error)?,
                 arriving seconds: Double? = nil,
                 waiting: @escaping @Sendable (DispatchSemaphore) async -> Outcome
-            ) async -> (blocked: Int, outcome: Outcome) {
+            ) async -> (blocked: Int, outcome: Outcome, failure: (any Swift.Error)?) {
                 await withTaskExecutorPreference(Thread::Thread.Executor()) {
                     let width = ProcessInfo.processInfo.activeProcessorCount
                     let (arrived, release, done) = (DispatchSemaphore(value: 0), DispatchSemaphore(value: 0), DispatchSemaphore(value: 0))
@@ -50,46 +52,48 @@
                             }
                         }
                         let blocked = seconds.map { Self.count(arrived, width, within: $0) } ?? Self.all(arrived, width)
-                        group.addTask(executorPreference: Thread::Thread.Executor()) {
-                            await work()
+                        let worker = Task(executorPreference: Thread::Thread.Executor()) {
+                            let failure = await work()
                             done.signal()
+                            return failure
                         }
                         let outcome = await waiting(done)
                         for _ in 0..<width { release.signal() }
-                        return (blocked, outcome)
+                        return (blocked, outcome, await worker.value)
                     }
                 }
             }
 
             @Test func `a read whose samples cannot come while every thread of the pool is busy ends at its limit`() async throws {
                 let movie = try await `Encoding Tests`.written(rate: .thirty)
-                let failures = Failures()
                 let clock = ContinuousClock()
                 let start = clock.now
-                let run = await Self.busy(within: 10) {
+                let run = await Self.busy(within: 10) { () async -> (any Swift.Error)? in
                     // swift-linter:disable:next do throws for typed catch
                     // REASON: TaskLocal.withValue throws untyped; the failure is checked by its case below.
                     do {
                         try await Motion.Encoding.Wait.$limit.withValue(.seconds(1)) {
                             _ = try await Motion.Encoding.read(movie.file) { _, _ in }
                         }
+                        return nil
                     } catch {
-                        failures.record(error)
+                        return error
                     }
                 }
                 let waited = clock.now - start
                 #expect(run.blocked == ProcessInfo.processInfo.activeProcessorCount)
                 #expect(run.ended)
-                #expect(failures.all.count == 1)
-                #expect(failures.all.allSatisfy { if case .unanswered = $0 as? Motion.Encoding.Error { true } else { false } }, "\(failures.all)")
+                #expect(
+                    { if case .unanswered = run.failure as? Motion.Encoding.Error { true } else { false } }(),
+                    "\(Swift.String(describing: run.failure))"
+                )
                 #expect(waited < .seconds(10))
             }
 
             @Test func `a limit fires on time while every thread of the pool is busy`() async {
                 let held = DispatchSemaphore(value: 0)
-                let failures = Failures()
                 let clock = Armed()
-                let run = await Self.busy {
+                let run = await Self.busy { () async -> (any Swift.Error)? in
                     // swift-linter:disable:next do throws for typed catch
                     // REASON: TaskLocal.withValue throws untyped; the failure is checked by its text below.
                     do {
@@ -101,8 +105,9 @@
                                 }
                             }
                         }
+                        return nil
                     } catch {
-                        failures.record(error)
+                        return error
                     }
                 } waiting: { done in
                     Self.block(clock.begun)
@@ -115,7 +120,7 @@
                 held.signal()
                 #expect(run.blocked == ProcessInfo.processInfo.activeProcessorCount)
                 #expect(!run.outcome, "the limit fired before the clock reached it")
-                #expect(failures.all.map { "\($0)" } == ["\(Motion.Encoding.Error.unanswered("a sample did not come within 0.2 seconds"))"])
+                #expect(run.failure.map { "\($0)" } == "\(Motion.Encoding.Error.unanswered("a sample did not come within 0.2 seconds"))")
             }
 
             @Test func `more reads at once than the machine has processors, beside a write, all end well within the limit`() async throws {
@@ -160,22 +165,6 @@
             func sleep(until deadline: Instant, tolerance: Swift.Duration?) async throws {
                 begun.signal()
                 try await base.sleep(until: deadline, tolerance: tolerance)
-            }
-        }
-
-        struct Failures: Sendable {
-            struct State {
-                var all: [any Swift.Error] = []
-            }
-
-            let state = Lock(State())
-
-            func record(_ failure: any Swift.Error) {
-                state.withLock { $0.all.append(failure) }
-            }
-
-            var all: [any Swift.Error] {
-                state.withLock { $0.all }
             }
         }
     }

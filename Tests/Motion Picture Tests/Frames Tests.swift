@@ -10,8 +10,8 @@
     import IETF_RFC_1951
     import Test_Apple
     import Testing
-    import Lock
     import Foundation
+    import Synchronization
 
     @Suite(.deadline(.seconds(180)), .scratch) struct `Frames Tests` {
         typealias Tests = `Picture Tests`
@@ -134,16 +134,16 @@
             #expect(try await places.frame(at: 3) == nil)
         }
 
-        struct Draws {
-            var count = 0
+        final class Draws: Sendable {
+            let count = Mutex(0)
         }
 
         static func shown(_ position: Ordinal) -> Ordinal { Int(bitPattern: position) < 6 ? 2 : 9 }
 
         @Test func `a picture held over frames is drawn once, and each of its frames is made at its own position`() async throws {
-            let draws = Lock(Draws())
+            let draws = Draws()
             let counting = Picture.Renderer(render: { (picture: borrowing Picture, raster: inout Raster<Picture.Pixel>) throws(Picture.Renderer.Error) in
-                draws.withLock { $0.count += 1 }
+                draws.count.withLock { $0 += 1 }
                 try Picture.Renderer.cpu.render(picture, into: &raster)
             })
             let held = Motion.Hosting.Picture.Frames(width: Self.width, height: Self.height, over: Self.paper, workers: 4, drawing: Picture.Drawing(counting)) { position in
@@ -153,23 +153,23 @@
             let made = try await held.drawn(positions) { position, raster in (position, raster.map { Pixel.BGRA($0) }) }
             #expect(made.map(\.0) == positions)
             #expect(made.map(\.1) == (try positions.map { try Self.plain(Self.shown($0)) }))
-            #expect(draws.withLock { $0.count } == 2)
+            #expect(draws.count.withLock { $0 } == 2)
             let feed = held.feed(first: 10, ahead: 3)
-            draws.withLock { $0.count = 0 }
+            draws.count.withLock { $0 = 0 }
             for position in positions { #expect(try await feed.frame(at: position) == Self.plain(Self.shown(position))) }
-            #expect(draws.withLock { $0.count } == 2)
+            #expect(draws.count.withLock { $0 } == 2)
         }
 
         @Test func `a stretch asked while a stretch let go still draws its picture has every frame made`() async throws {
             let started = DispatchSemaphore(value: 0)
             let open = DispatchSemaphore(value: 0)
-            let draws = Lock(Draws())
+            let draws = Draws()
             let held = Self.picture(9)
             let gated = Picture.Renderer(render: { (picture: borrowing Picture, raster: inout Raster<Picture.Pixel>) throws(Picture.Renderer.Error) in
                 if picture == held,
-                    draws.withLock({
-                        $0.count += 1
-                        return $0.count
+                    draws.count.withLock({
+                        $0 += 1
+                        return $0
                     }) == 1
                 {
                     started.signal()

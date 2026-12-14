@@ -48,7 +48,6 @@ let package = Package(
         .package(url: "https://github.com/rule-codes/iec-61966", branch: "main"),
         .package(url: "https://github.com/rule-codes/picture", branch: "main", traits: ["CPU", "Coder", "Drawing", "Metal", "FileCache", "PNG"]),
         .package(url: "https://github.com/rule-codes/test", branch: "main", traits: ["Text"]),
-        .package(url: "https://github.com/rule-codes/lock", branch: "main"),
         .package(url: "https://github.com/rule-codes/clock", branch: "main", traits: ["Interposed"]),
         .package(url: "https://github.com/rule-codes/path", branch: "main"),
         .package(url: "https://github.com/rule-codes/formatter", branch: "main", traits: ["Number"]),
@@ -173,7 +172,6 @@ let package = Package(
         .testTarget(
             name: "Motion Tests",
             dependencies: [
-                .product(name: "Lock", package: "lock"),
                 .target(name: "Motion"),
                 .product(name: "Byte", package: "byte"),
                 .product(name: "FIPS 180-4", package: "nist-fips-180-4"),
@@ -185,7 +183,6 @@ let package = Package(
         .testTarget(
             name: "Motion Picture Tests",
             dependencies: [
-                .product(name: "Lock", package: "lock"),
                 .product(name: "Test Apple", package: "test"),
                 .product(name: "Path", package: "path"),
                 .product(name: "Path Foundation Integration", package: "path"),
@@ -214,7 +211,6 @@ let package = Package(
         .testTarget(
             name: "Motion AVFoundation Tests",
             dependencies: [
-                .product(name: "Lock", package: "lock"),
                 .product(name: "Test Apple", package: "test"),
                 .product(name: "Thread", package: "thread"),
                 .product(name: "Clock Concurrency", package: "clock"),
@@ -284,7 +280,6 @@ let package = Package(
         .testTarget(
             name: "Motion Reel Tests",
             dependencies: [
-                .product(name: "Lock", package: "lock"),
                 .product(name: "Picture Drawing", package: "picture"),
                 .product(name: "Byte", package: "byte"),
                 .product(name: "Path", package: "path"),
