@@ -686,7 +686,7 @@
             }
 
             static func bytes(of path: Path) throws(Motion.Encoding.Error) -> Cardinal {
-                let size: POSIX.Kernel.File.Size
+                let size: Kernel.File.Size
                 do throws(Kernel.File.Stats.Error) {
                     size = try File(path).stat.size
                 } catch {
