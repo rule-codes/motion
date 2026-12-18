@@ -66,7 +66,12 @@
             let turn = asked
             let frame = await task.value
             hold(frame, at: place, turn: turn)
+            await settled()
             return try frame.get()
+        }
+
+        func settled() async {
+            while keeping.count > ahead { await keeping.removeFirst().value }
         }
 
         func hold(_ frame: Drawn, at place: Int, turn: Int) {

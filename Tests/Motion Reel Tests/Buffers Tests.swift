@@ -67,6 +67,22 @@
                 }
             }
 
+            @Test func `the frames still being kept stay bounded as the film grows`() async throws {
+                guard let context = Picture.Renderer.Metal.Owner() else { return }
+                let store = Picture.Store(File.Cache(File.Directory(try File.Path(validating: Scratch.path()))), edition: Picture.Renderer.Metal.edition)
+                let paper = Picture.Color(red: 0.96, green: 0.94, blue: 0.9)
+                var frames = Motion.Hosting.Picture.Frames(width: 48, height: 30, over: paper, workers: 1, picture: Drawn.picture)
+                frames.store = store
+                let count = 16
+                let drawing = frames.buffers(through: context, first: Cardinal(UInt(count)))
+                let ahead = await drawing.ahead
+                for position in 0..<count {
+                    _ = try await drawing.frame(at: Ordinal(UInt(position)))
+                    #expect(await drawing.keeping.count <= 2 * ahead, "frame \(position): no more than the frames drawn ahead are still being kept")
+                }
+                await drawing.kept()
+            }
+
             @Test func `a frame is kept on a keeper's thread, never on the cooperative pool, so a long keeping leaves the pool free`() async {
                 let keepers = Motion.Hosting.Picture.Frames.Buffers.keepers
                 let on = Mutex<Bool?>(nil)
