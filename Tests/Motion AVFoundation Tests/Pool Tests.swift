@@ -110,7 +110,13 @@
                         return error
                     }
                 } waiting: { done in
-                    Self.block(clock.begun)
+                    do throws(Clock.Interruption<Never>) {
+                        _ = try await ContinuousClock().within(.seconds(10)) {
+                            await clock.begun.first { _ in true }
+                        }
+                    } catch {
+                        Issue.record("the limit did not begin to sleep within 10 seconds")
+                    }
                     await clock.base.advance(by: .milliseconds(199))
                     let early = Self.count(done, 1, within: 0) == 1
                     await clock.base.advance(by: .milliseconds(1))
@@ -156,14 +162,19 @@
             typealias Instant = Clock.Test.Instant
 
             let base = Clock.Test()
-            let begun = DispatchSemaphore(value: 0)
+            let begun: AsyncStream<Void>
+            let arm: AsyncStream<Void>.Continuation
+
+            init() {
+                (begun, arm) = AsyncStream.makeStream()
+            }
 
             var now: Instant { base.now }
 
             // swift-linter:disable:next untyped throws
             // REASON: `Clock.Nonsending.sleep(until:tolerance:)`, which this witnesses, throws untyped.
             func sleep(until deadline: Instant, tolerance: Swift.Duration?) async throws {
-                begun.signal()
+                arm.yield()
                 try await base.sleep(until: deadline, tolerance: tolerance)
             }
         }
