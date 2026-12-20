@@ -1,5 +1,5 @@
 #if Picture
-    import FIPS_180_4
+    import NIST_FIPS_180_4
     import Hash
     public import Motion
     public import Picture

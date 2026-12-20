@@ -1,6 +1,6 @@
 import Byte
-import FIPS_180_4
 import Motion
+import NIST_FIPS_180_4
 import Synchronization
 import Testing
 
