@@ -5,6 +5,17 @@
     import Motion_SwiftUI_AppKit
 
     let arguments = CommandLine.arguments
+
+    let parent = getppid()
+    Foundation.Thread.detachNewThread {
+        var waited = 0
+        while getppid() == parent, waited < 120 {
+            sleep(1)
+            waited += 1
+        }
+        Fixture.line("error", getppid() == parent ? "overdue" : "orphaned")
+        exit(3)
+    }
     switch arguments.dropFirst().first {
     case "frames":
         Fixture.frames()

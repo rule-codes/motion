@@ -58,11 +58,11 @@
                 )
                 window.contentView = host
                 window.orderFrontRegardless()
-                await Thread::Thread.Timeout.pause(max(warm, .milliseconds(200)))
+                await Thread::Thread.Timeout.pause(max(warm, .milliseconds(200)), measured: .kernel)
                 let limit = Motion.Hosting.Window.limit
                 let screen: Motion.Hosting.Capture
                 let number = window.windowNumber
-                switch await Thread::Thread.Timeout.answer(within: limit, { @MainActor in await Motion.Hosting.Capture.window(number) }) {
+                switch await Thread::Thread.Timeout.answer(within: limit, measured: .kernel, { @MainActor in await Motion.Hosting.Capture.window(number) }) {
                 case .success(let found)?:
                     screen = found
 
@@ -119,7 +119,7 @@
             change(frame)
             fence.number = number
             draw()
-            await Thread::Thread.Timeout.pause(settle)
+            await Thread::Thread.Timeout.pause(settle, measured: .kernel)
             draw()
             let picture = try await capture(frame, number: number)
             position = next
@@ -145,7 +145,7 @@
             let (screen, limit) = (screen, Motion.Hosting.Window.limit)
             let (wide, tall) = (width, height + scale)
             return try await Self.settled(frame, number: number, width: width, height: height, scale: scale, between: .milliseconds(50)) { () async throws(Error) -> CGImage? in
-                let asked = await Thread::Thread.Timeout.answer(within: limit) { @MainActor in await screen.image(width: wide, height: tall) }
+                let asked = await Thread::Thread.Timeout.answer(within: limit, measured: .kernel) { @MainActor in await screen.image(width: wide, height: tall) }
                 switch asked {
                 case .success(let image)?:
                     return image
@@ -184,7 +184,7 @@
                         return picture
                     }
                 }
-                await Thread::Thread.Timeout.pause(between)
+                await Thread::Thread.Timeout.pause(between, measured: .kernel)
             }
             throw fenced ? .unsettled(frame: frame) : .capture(frame: frame, reason())
         }
