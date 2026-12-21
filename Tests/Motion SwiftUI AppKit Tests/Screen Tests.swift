@@ -1,5 +1,5 @@
 #if Window && canImport(AppKit)
     import Testing
 
-    @Suite(.serialized) enum `On Screen Tests` {}
+    @Suite(.serialized) enum `Screen Tests` {}
 #endif

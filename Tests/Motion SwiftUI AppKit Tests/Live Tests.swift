@@ -8,7 +8,7 @@
     import Test_Apple
     import Testing
 
-    extension `On Screen Tests` {
+    extension `Screen Tests` {
         @MainActor
         @Suite(
             .enabled(if: CGPreflightScreenCaptureAccess(), "needs Screen Recording permission"),
