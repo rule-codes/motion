@@ -1,5 +1,3 @@
-
-
 #if Picture
     public import Matrix
     public import Motion
