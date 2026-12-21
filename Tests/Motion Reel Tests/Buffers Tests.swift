@@ -85,6 +85,7 @@
 
             @Test func `a frame is kept on a keeper's thread, never on the cooperative pool, so a long keeping leaves the pool free`() async {
                 let keepers = Motion.Hosting.Picture.Frames.Buffers.keepers
+                // SAFETY: a Mutex, not an actor: one value written from synchronous code and read after it; no atomic holds this type.
                 let on = Mutex<Bool?>(nil)
                 await Motion.Hosting.Picture.Frames.Buffers.keeping { on.withLock { $0 = keepers.isIsolatingCurrentContext() } }.value
                 #expect(on.withLock { $0 } == true)

@@ -135,7 +135,7 @@
         }
 
         final class Draws: Sendable {
-            let count = Mutex(0)
+            let count = Atomic<Int>(0)
         }
 
         static func shown(_ position: Ordinal) -> Ordinal { Int(bitPattern: position) < 6 ? 2 : 9 }
@@ -143,7 +143,7 @@
         @Test func `a picture held over frames is drawn once, and each of its frames is made at its own position`() async throws {
             let draws = Draws()
             let counting = Picture.Renderer(render: { (picture: borrowing Picture, raster: inout Raster<Picture.Pixel>) throws(Picture.Renderer.Error) in
-                draws.count.withLock { $0 += 1 }
+                draws.count.add(1, ordering: .sequentiallyConsistent)
                 try Picture.Renderer.cpu.render(picture, into: &raster)
             })
             let held = Motion.Hosting.Picture.Frames(width: Self.width, height: Self.height, over: Self.paper, workers: 4, drawing: Picture.Drawing(counting)) { position in
@@ -153,11 +153,11 @@
             let made = try await held.drawn(positions) { position, raster in (position, raster.map { Pixel.BGRA($0) }) }
             #expect(made.map(\.0) == positions)
             #expect(made.map(\.1) == (try positions.map { try Self.plain(Self.shown($0)) }))
-            #expect(draws.count.withLock { $0 } == 2)
+            #expect(draws.count.load(ordering: .sequentiallyConsistent) == 2)
             let feed = held.feed(first: 10, ahead: 3)
-            draws.count.withLock { $0 = 0 }
+            draws.count.store(0, ordering: .sequentiallyConsistent)
             for position in positions { #expect(try await feed.frame(at: position) == Self.plain(Self.shown(position))) }
-            #expect(draws.count.withLock { $0 } == 2)
+            #expect(draws.count.load(ordering: .sequentiallyConsistent) == 2)
         }
 
         @Test func `a stretch asked while a stretch let go still draws its picture has every frame made`() async throws {
@@ -167,10 +167,7 @@
             let held = Self.picture(9)
             let gated = Picture.Renderer(render: { (picture: borrowing Picture, raster: inout Raster<Picture.Pixel>) throws(Picture.Renderer.Error) in
                 if picture == held,
-                    draws.count.withLock({
-                        $0 += 1
-                        return $0
-                    }) == 1
+                    draws.count.add(1, ordering: .sequentiallyConsistent).newValue == 1
                 {
                     started.signal()
                     open.wait()

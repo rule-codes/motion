@@ -106,6 +106,7 @@ import Testing
             var ranges: [Range<UInt64>] = []
         }
 
+        // SAFETY: a Mutex, not an actor: these fields change together in one step with no await inside; no atomic holds them.
         let state = Mutex(State())
 
         var ranges: [Range<UInt64>] { state.withLock { $0.ranges } }
