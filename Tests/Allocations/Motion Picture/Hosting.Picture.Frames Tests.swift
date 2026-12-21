@@ -51,7 +51,7 @@
             Self.record("Motion.Hosting.Picture.Frames.feed(first:ahead:as:)", expected: 5) { Benchmark.consume(Self.framesPicture.feed(first: 2, ahead: 1, as: .take)) }
         }
 
-        @Test
+        @Test(.timeLimit(.minutes(1)))
         func `Motion.Hosting.Picture.Frames.Feed.frame(at:) draws a stretch`() async {
             // CEILING: a fresh feed draws its first stretch on tasks of their own.
             Self.record("Motion.Hosting.Picture.Frames.Feed.frame(at:)", expected: 80) {
@@ -60,7 +60,7 @@
             }
         }
 
-        @Test
+        @Test(.timeLimit(.minutes(1)))
         func `Motion.Hosting.Picture.Frames.drawn(_:as:) of a function draws the frames`() async {
             // CEILING: the frames are drawn on tasks of a task group.
             Self.record("Motion.Hosting.Picture.Frames.drawn(_:as:)", expected: 105) {
@@ -70,7 +70,7 @@
             }
         }
 
-        @Test
+        @Test(.timeLimit(.minutes(1)))
         func `Motion.Hosting.Picture.Frames.drawn(_:as:) of a form draws the frames`() async {
             // CEILING: the frames are drawn on tasks of a task group.
             Self.record("Motion.Hosting.Picture.Frames.drawn(_:as:)", expected: 105) {
@@ -78,7 +78,7 @@
             }
         }
 
-        @Test
+        @Test(.timeLimit(.minutes(1)))
         func `Motion.Hosting.Picture.Frames.rasters(_:) draws the frames`() async {
             // CEILING: the frames are drawn on tasks of a task group.
             Self.record("Motion.Hosting.Picture.Frames.rasters(_:)", expected: 82) {
@@ -86,7 +86,7 @@
             }
         }
 
-        @Test
+        @Test(.timeLimit(.minutes(1)))
         func `Motion.Hosting.Picture.Frames.sheet(_:columns:gap:fill:) draws the sheet`() async {
             // CEILING: the tiles are drawn on tasks of a task group and laid out.
             Self.record("Motion.Hosting.Picture.Frames.sheet(_:columns:gap:fill:)", expected: 161) {
@@ -94,7 +94,7 @@
             }
         }
 
-        @Test
+        @Test(.timeLimit(.minutes(1)))
         func `Motion.Hosting.Picture.Frames.key(of:as:) without a store is counted`() async {
             // CEILING: the async call itself, though nothing is keyed without a store.
             Self.record("Motion.Hosting.Picture.Frames.key(of:as:)", expected: 3) {

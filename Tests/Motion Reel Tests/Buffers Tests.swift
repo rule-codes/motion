@@ -15,7 +15,7 @@
         import Synchronization
         import Thread
 
-        @Suite(.deadline(.seconds(180)), .scratch) struct `Buffers Tests` {
+        @Suite(.timeLimit(.minutes(3)), .deadline(.seconds(180)), .scratch) struct `Buffers Tests` {
             static func raster(_ frame: Motion.Encoding.Frame?, width: Int, height: Int) throws -> Raster<Pixel.BGRA> {
                 let frame = try #require(frame)
                 return try #require(frame.raster(width: Cardinal(UInt(width)), height: Cardinal(UInt(height))))

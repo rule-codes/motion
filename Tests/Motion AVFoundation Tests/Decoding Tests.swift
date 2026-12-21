@@ -7,7 +7,7 @@
     import Testing
 
     extension `Encoding Tests` {
-        @Suite(.deadline(.seconds(180))) struct `Decoding Tests` {
+        @Suite(.timeLimit(.minutes(3)), .deadline(.seconds(180))) struct `Decoding Tests` {
             @Test func `the frames read back at their positions are what was written, within the codec's noise`() async throws {
                 let url = try await `Encoding Tests`.written(rate: .ntsc)
                 let movie = try await Motion.Decoding(url.file)

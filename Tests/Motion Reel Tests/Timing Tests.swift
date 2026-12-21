@@ -14,6 +14,7 @@
         import Testing
 
         @Suite(
+            .timeLimit(.minutes(3)),
             .serialized,
             .scratch,
             .enabled(if: ProcessInfo.processInfo.environment["MOTION_TIMING"] != nil, "a measurement, run with MOTION_TIMING=1 in release")

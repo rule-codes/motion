@@ -10,7 +10,7 @@
     @testable import Motion_AVFoundation
 
     extension `Encoding Tests` {
-        @Suite(.deadline(.seconds(180))) struct `Wait Tests` {
+        @Suite(.timeLimit(.minutes(3)), .deadline(.seconds(180))) struct `Wait Tests` {
             static func block(_ semaphore: DispatchSemaphore) {
                 semaphore.wait()
             }

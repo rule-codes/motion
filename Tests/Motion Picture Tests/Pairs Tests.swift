@@ -10,7 +10,7 @@
     import Test_Apple
     import Testing
 
-    @Suite(.deadline(.seconds(180)), .scratch) struct `Pairs Tests` {
+    @Suite(.timeLimit(.minutes(3)), .deadline(.seconds(180)), .scratch) struct `Pairs Tests` {
         @Test func `the instants are every step from zero before the end, in sheets of a count`() throws {
             let tenth = try Rational(numerator: 1, denominator: 10)
             let sheets = Motion.Pairs.instants(every: tenth, before: try Rational(numerator: 1, denominator: 2), count: 2)

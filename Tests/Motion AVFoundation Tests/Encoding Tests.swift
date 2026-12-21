@@ -9,7 +9,7 @@
 
     @testable import Motion_AVFoundation
 
-    @Suite(.serialized, .deadline(.seconds(600)), .scratch) struct `Encoding Tests` {
+    @Suite(.timeLimit(.minutes(10)), .serialized, .deadline(.seconds(600)), .scratch) struct `Encoding Tests` {
         static func gradient(_ index: Ordinal, width: Int = 320, height: Int = 180) -> Raster<Pixel.BGRA>? {
             let shift = (Int(exactly: index) ?? 0) * 8
             var bytes = [UInt8](repeating: 255, count: width * height * 4)

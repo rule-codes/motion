@@ -92,8 +92,10 @@
                 starts.append(start)
                 start += Int(clamping: part.frames)
             }
+            var indices: [Key: [Int]] = [:]
+            for index in parts.indices { indices[parts[index].key, default: []].append(index) }
             return keys.flatMap { key in
-                parts.indices.filter { parts[$0].key == key }.flatMap { index in
+                (indices[key] ?? []).flatMap { index in
                     (starts[index]..<starts[index] + Int(clamping: parts[index].frames)).map { Ordinal(UInt($0)) }
                 }
             }

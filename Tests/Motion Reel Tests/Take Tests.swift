@@ -9,7 +9,7 @@
     import Picture_Store
     import Testing
 
-    @Suite(.scratch) struct `Take Tests` {
+    @Suite(.timeLimit(.minutes(3)), .scratch) struct `Take Tests` {
         static let width = 12
         static let height = 8
 

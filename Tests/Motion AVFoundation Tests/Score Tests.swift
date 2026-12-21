@@ -9,7 +9,7 @@
     import Testing
 
     extension `Encoding Tests` {
-        @Suite(.deadline(.seconds(180))) struct `Score Tests` {
+        @Suite(.timeLimit(.minutes(3)), .deadline(.seconds(180))) struct `Score Tests` {
             static func tone(seconds: Int) throws -> URL {
                 let url = Scratch.url(".m4a")
                 let format = try #require(AVAudioFormat(standardFormatWithSampleRate: 48_000, channels: 2))

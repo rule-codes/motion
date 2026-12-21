@@ -13,7 +13,7 @@
     import Foundation
     import Synchronization
 
-    @Suite(.deadline(.seconds(180)), .scratch) struct `Frames Tests` {
+    @Suite(.timeLimit(.minutes(3)), .deadline(.seconds(180)), .scratch) struct `Frames Tests` {
         typealias Tests = `Picture Tests`
 
         static let width: Cardinal = 48

@@ -11,7 +11,7 @@
     @testable import Motion_AVFoundation
 
     extension `Encoding Tests` {
-        @Suite(.deadline(.seconds(180))) struct `Pool Tests` {
+        @Suite(.timeLimit(.minutes(3)), .deadline(.seconds(180))) struct `Pool Tests` {
             static func block(_ semaphore: DispatchSemaphore) {
                 semaphore.wait()
             }

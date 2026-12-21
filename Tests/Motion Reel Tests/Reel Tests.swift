@@ -8,7 +8,7 @@
     import Testing
     import Timeline
 
-    @Suite(.deadline(.seconds(180))) struct `Reel Tests` {
+    @Suite(.timeLimit(.minutes(3)), .deadline(.seconds(180))) struct `Reel Tests` {
         typealias Tests = Drawn
         typealias Reel = Motion.Reel<String>
 

@@ -154,7 +154,7 @@
             Self.record("Motion.Reel.draft(_:every:within:ahead:workers:store:drawing:)", expected: 457) { Benchmark.consume(Self.reel.draft(every: 2, workers: 1)) }
         }
 
-        @Test
+        @Test(.timeLimit(.minutes(1)))
         func `Motion.Reel.prints(_:of:workers:store:drawing:) prints the proof`() async {
             // CEILING: the frames are drawn on tasks of a task group, and the sheets and stills written.
             Self.record("Motion.Reel.prints(_:of:workers:store:drawing:)", expected: 653) {
@@ -162,7 +162,7 @@
             }
         }
 
-        @Test
+        @Test(.timeLimit(.minutes(1)))
         func `Motion.Reel.take(of:every:workers:store:drawing:) draws the take`() async {
             // CEILING: the frames are drawn on tasks of a task group and compressed.
             Self.record("Motion.Reel.take(of:every:workers:store:drawing:)", expected: 1608) {
@@ -170,7 +170,7 @@
             }
         }
 
-        @Test
+        @Test(.timeLimit(.minutes(1)))
         func `Motion.Reel.key(of:every:store:) keys the frames`() async {
             // CEILING: each frame's picture is made and keyed on tasks of a task group.
             Self.record("Motion.Reel.key(of:every:store:)", expected: 1441) {
@@ -178,7 +178,7 @@
             }
         }
 
-        @Test
+        @Test(.timeLimit(.minutes(1)))
         func `Motion.Reel.frames(at:of:workers:store:drawing:) draws the frames`() async {
             // CEILING: the frames are drawn on tasks of a task group.
             Self.record("Motion.Reel.frames(at:of:workers:store:drawing:)", expected: 505) {
