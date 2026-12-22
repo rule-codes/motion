@@ -184,7 +184,7 @@
                 }
                 return await group.reduce(into: [Result<File.Cache.Key?, Self.Error>](repeating: .success(nil), count: positions.count)) { $0[$1.0] = $1.1 }
             }
-            var hasher = NIST.FIPS.`180`.`4`.SHA256.Hasher()
+            var hasher = NIST.FIPS.`180-4`.SHA256.Hasher()
             for key in keys {
                 guard let key = try key.get() else { return nil }
                 hasher.update([Byte](utf8: key.hex))

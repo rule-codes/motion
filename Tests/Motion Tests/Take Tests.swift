@@ -18,7 +18,7 @@ import Testing
         var message: [UInt8] = []
         for size in [UInt64(5), UInt64(3)] { withUnsafeBytes(of: size.littleEndian) { unsafe message += $0 } }
         message += raster.bytes
-        var hasher = NIST.FIPS.`180`.`4`.SHA256.Hasher()
+        var hasher = NIST.FIPS.`180-4`.SHA256.Hasher()
         hasher.update(message.span.bytes)
         #expect(Motion.Take.Frame(raster).digest == hasher.finalize())
     }
