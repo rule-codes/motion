@@ -8,7 +8,6 @@
     import Picture
     import Test_Apple
     import Testing
-    import Dependency
 
     @Suite(.timeLimit(.minutes(3)), .deadline(.seconds(180)), .scratch) struct `Picture Tests` {
         static func rectangle(_ x: Double, _ y: Double, _ width: Double, _ height: Double, _ color: Picture.Color) -> Picture.Element {
@@ -96,20 +95,12 @@
             )
         }
 
-        @Test func `the renderer is the one in the current context, its failure is thrown as it is, and equal pictures give equal frames`() throws {
+        @Test func `the renderer is the one passed, its failure is thrown as it is, and equal pictures give equal frames`() throws {
             let picture: Picture = [Self.rectangle(0.25, 0.5, 2.5, 1.75, Picture.Color(red: 0.2, green: 0.6, blue: 0.9, alpha: 0.7))]
             #expect(try Motion.Hosting.Picture.raster(picture, width: 4, height: 3) == Motion.Hosting.Picture.raster(picture, width: 4, height: 3))
             #expect(throws: Picture.Renderer.Error.absent) {
-                try Dependency.Scope.with(
-                    {
-                        $0[Picture.Renderer.self] = .absent
-                    },
-                    operation: { () throws(Picture.Renderer.Error) in
-                        _ = try Motion.Hosting.Picture.raster(picture, width: 4, height: 3)
-                    }
-                )
+                _ = try Motion.Hosting.Picture.raster(picture, width: 4, height: 3, renderer: .absent)
             }
-            #expect(try Motion.Hosting.Picture.raster(picture, width: 4, height: 3).width == 4)
         }
 
         #if Encoding && canImport(AVFoundation)

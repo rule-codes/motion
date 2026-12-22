@@ -16,9 +16,9 @@
         static let pictureDrawn: Picture = [pictureRectangle(1, 1, 4, 3, Picture.Color(red: 0.8, green: 0.2, blue: 0.1))]
 
         @Test
-        func `Motion.Hosting.Picture.raster(_:width:height:over:) draws the frame`() {
+        func `Motion.Hosting.Picture.raster(_:width:height:over:renderer:) draws the frame`() {
             // CEILING: the working raster, the renderer's state and the frame's pixels.
-            Self.record("Motion.Hosting.Picture.raster(_:width:height:over:)", expected: 40) {
+            Self.record("Motion.Hosting.Picture.raster(_:width:height:over:renderer:)", expected: 40) {
                 do throws(Picture.Renderer.Error) { Benchmark.consume(try Motion.Hosting.Picture.raster(Self.pictureDrawn, width: 8, height: 6)) } catch { Issue.record(error) }
             }
         }

@@ -30,15 +30,15 @@
         }
 
         @Test
-        func `Motion.Pairs.sheet(_:) lays out the pairs`() {
+        func `Motion.Pairs.sheet(_:renderer:) lays out the pairs`() {
             // CEILING: each frame resampled, each pair tiled, and the sheet.
-            Self.record("Motion.Pairs.sheet(_:)", expected: 31) { do throws(Motion.Pairs.Error) { Benchmark.consume(try Self.pairs.sheet(Self.pairsPairs)) } catch { Issue.record(error) } }
+            Self.record("Motion.Pairs.sheet(_:renderer:)", expected: 31) { do throws(Motion.Pairs.Error) { Benchmark.consume(try Self.pairs.sheet(Self.pairsPairs)) } catch { Issue.record(error) } }
         }
 
         @Test
-        func `Motion.Pairs.png(_:) writes the sheet`() {
+        func `Motion.Pairs.png(_:renderer:) writes the sheet`() {
             // CEILING: the sheet, the image and the compressed bytes.
-            Self.record("Motion.Pairs.png(_:)", expected: 56) { do throws(Motion.Pairs.Error) { Benchmark.consume(try Self.pairs.png(Self.pairsPairs)) } catch { Issue.record(error) } }
+            Self.record("Motion.Pairs.png(_:renderer:)", expected: 56) { do throws(Motion.Pairs.Error) { Benchmark.consume(try Self.pairs.png(Self.pairsPairs)) } catch { Issue.record(error) } }
         }
     }
 #endif

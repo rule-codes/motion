@@ -62,7 +62,6 @@ let package = Package(
         .package(url: "https://github.com/rule-codes/file-cache", branch: "main"),
         .package(url: "https://github.com/rule-codes/thread", branch: "main"),
         .package(url: "https://github.com/rule-codes/hash", branch: "main"),
-        .package(url: "https://github.com/rule-codes/dependency", branch: "main"),
         .package(url: "https://github.com/rule-codes/signal", branch: "main"),
         .package(url: "https://github.com/rule-codes/timeline", branch: "main"),
     ],
@@ -103,7 +102,6 @@ let package = Package(
                 .product(name: "File Cache", package: "file-cache", condition: .when(traits: ["Picture"])),
                 .product(name: "Thread", package: "thread", condition: .when(traits: ["Picture"])),
                 .product(name: "Hash", package: "hash", condition: .when(traits: ["Picture"])),
-                .product(name: "Dependency", package: "dependency", condition: .when(traits: ["Picture"])),
                 .product(name: "IETF RFC 1951", package: "ietf-rfc-1951", condition: .when(traits: ["Picture"])),
                 .product(name: "NIST FIPS 180-4", package: "nist-fips-180-4", condition: .when(traits: ["Picture"])),
                 .product(name: "Byte", package: "byte", condition: .when(traits: ["Picture"])),
@@ -189,7 +187,6 @@ let package = Package(
                 .product(name: "File Cache", package: "file-cache"),
                 .product(name: "File System", package: "file-system"),
                 .product(name: "IETF RFC 1951", package: "ietf-rfc-1951"),
-                .product(name: "Dependency", package: "dependency"),
                 .product(name: "Byte", package: "byte"),
             ]
         ),

@@ -4,7 +4,6 @@
     import Picture_CPU
     import Picture_PNG
     import Pixel
-    import Dependency
 
     extension Motion {
         public struct Pairs: Sendable {
@@ -49,8 +48,8 @@
             return Swift.stride(from: 0, to: all.count, by: size).map { Swift.Array(all[$0..<Swift.min($0 + size, all.count)]) }
         }
 
-        public func sheet(_ pairs: [Pair]) throws(Error) -> Raster<Picture::Picture.Pixel> {
-            let tiles = try pairs.map { pair throws(Error) in try tile(pair) }
+        public func sheet(_ pairs: [Pair], renderer: Picture::Picture.Renderer? = nil) throws(Error) -> Raster<Picture::Picture.Pixel> {
+            let tiles = try pairs.map { pair throws(Error) in try tile(pair, renderer: renderer) }
             do throws(Raster<Picture::Picture.Pixel>.Error) {
                 return try Raster(tiling: tiles, columns: Swift.max(columns, 1), gap: gap, fill: fill.pixel)
             } catch {
@@ -58,8 +57,8 @@
             }
         }
 
-        public func png(_ pairs: [Pair]) throws(Error) -> [Byte] {
-            let sheet = try sheet(pairs)
+        public func png(_ pairs: [Pair], renderer: Picture::Picture.Renderer? = nil) throws(Error) -> [Byte] {
+            let sheet = try sheet(pairs, renderer: renderer)
             do throws(W3C.PNG.Image.Error) {
                 return W3C.PNG.serialize(try W3C.PNG.Image(sheet), filter: .fixed(.up), level: .fast)
             } catch {
@@ -67,7 +66,7 @@
             }
         }
 
-        func tile(_ pair: Pair) throws(Error) -> Raster<Picture::Picture.Pixel> {
+        func tile(_ pair: Pair, renderer: Picture::Picture.Renderer?) throws(Error) -> Raster<Picture::Picture.Pixel> {
             let frames: Raster<Picture::Picture.Pixel>
             do throws(Raster<Picture::Picture.Pixel>.Error) {
                 frames = try Raster(tiling: [frame(pair.reference), frame(pair.other)], columns: 2, gap: gap, fill: fill.pixel)
@@ -78,7 +77,7 @@
             var row = Raster<Picture::Picture.Pixel>(width: frames.width, height: label.height, repeating: fill.pixel)
             let written = try label.picture(of: pair.time)
             do throws(Picture::Picture.Renderer.Error) {
-                try Dependency.Scope[Picture::Picture.Renderer.self].render(written, into: &row)
+                try (renderer ?? Motion.Hosting.Picture.kept).render(written, into: &row)
             } catch {
                 throw .renderer(error)
             }
