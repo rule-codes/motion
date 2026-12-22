@@ -7,6 +7,7 @@
         import Motion_AVFoundation
     #endif
     import Picture
+    import Picture_Coder
     import Test_Apple
     import Testing
 
@@ -29,6 +30,41 @@
             #expect(sheet.width == 136 && sheet.height == 56)
             let row = (0..<20).flatMap { y in (0..<136).map { x in sheet[x: Ordinal(UInt(x)), y: Ordinal(UInt(y))] } }
             #expect(row.contains { Picture.Color($0).red > 0.5 })
+        }
+
+        @Test func `a sheet of two rasters to a pair sets them side by side, two pairs to a row, and fills what is missing`() throws {
+            let red = Raster(width: 64, height: 36, repeating: try #require(Pixel.BGRA(blue: 0, green: 0, red: 220, alpha: 255)))
+            let blue = Raster(width: 64, height: 36, repeating: try #require(Pixel.BGRA(blue: 220, green: 0, red: 0, alpha: 255)))
+            let tenth = try Rational(numerator: 1, denominator: 10)
+            let pairs = [
+                Motion.Pairs.Pair(time: 0, reference: red, other: blue),
+                Motion.Pairs.Pair(time: tenth, reference: red, other: blue),
+                Motion.Pairs.Pair(time: tenth * 2, reference: red, other: nil),
+            ]
+            let layout = Motion.Pairs(width: 32, height: 18, columns: 2, gap: 4)
+            let sheet = try layout.sheet(pairs)
+            #expect(sheet.width == 140 && sheet.height == 40)
+            let tiles: [(x: UInt, y: UInt, red: Float, blue: Float)] = [(16, 9, 220, 0), (52, 9, 0, 220), (88, 9, 220, 0), (124, 9, 0, 220), (16, 31, 220, 0)]
+            for tile in tiles {
+                let color = Picture.Color(sheet[x: Ordinal(tile.x), y: Ordinal(tile.y)])
+                #expect(abs(color.red * 255 - tile.red) < 12 && abs(color.blue * 255 - tile.blue) < 12, "tile at \(tile.x), \(tile.y)")
+            }
+            let gray = Picture.Color(gray: 0.12)
+            #expect(sheet[x: 52, y: 31] == gray.pixel)
+            #expect(sheet[x: 34, y: 9] == gray.pixel)
+            let png = try layout.png(pairs)
+            #expect(Array(png.prefix(4)) == [Byte](bitPatterns: [0x89, 0x50, 0x4E, 0x47] as [UInt8]))
+        }
+
+        @Test func `a taken frame read back from its drawing is the frame, and one cut short is refused`() throws {
+            let pixel = try #require(Pixel.BGRA(blue: 10, green: 20, red: 30, alpha: 255))
+            let frame = Motion.Take.Frame(Raster(width: 3, height: 2, repeating: pixel))
+            var writer = Picture.Coder.Writer()
+            try frame.write(into: &writer)
+            var reader = Picture.Coder.Reader(writer.bytes[...])
+            #expect(try Motion.Take.Frame(from: &reader) == frame)
+            var short = Picture.Coder.Reader(writer.bytes.dropLast())
+            #expect(throws: Picture.Coder.Error.self) { try Motion.Take.Frame(from: &short) }
         }
 
         #if Encoding && canImport(AVFoundation)

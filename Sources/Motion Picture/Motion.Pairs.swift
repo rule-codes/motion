@@ -96,3 +96,6 @@
         }
     }
 #endif
+
+extension Motion.Pairs: Swift.Equatable {}
+extension Motion.Pairs: Swift.Hashable {}

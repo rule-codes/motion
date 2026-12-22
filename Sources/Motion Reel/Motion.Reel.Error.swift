@@ -20,3 +20,5 @@
         }
     }
 #endif
+
+extension Motion.Reel.Error: Swift.Hashable where Key: Swift.Hashable {}

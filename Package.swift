@@ -175,6 +175,7 @@ let package = Package(
         .testTarget(
             name: "Motion Picture Tests",
             dependencies: [
+                .product(name: "Picture Coder", package: "picture"),
                 .product(name: "Test Apple", package: "test"),
                 .product(name: "Path", package: "path"),
                 .product(name: "Path Foundation Integration", package: "path"),

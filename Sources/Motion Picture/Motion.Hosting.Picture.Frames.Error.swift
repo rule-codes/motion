@@ -12,3 +12,5 @@
         }
     }
 #endif
+
+extension Motion.Hosting.Picture.Frames.Error: Swift.Hashable {}

@@ -26,3 +26,5 @@
         }
     }
 #endif
+
+extension Motion.Reel.Sheet: Swift.Hashable where Key: Swift.Hashable {}

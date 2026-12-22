@@ -31,3 +31,5 @@
         }
     }
 #endif
+
+extension Motion.Reel.Proof: Swift.Hashable where Key: Swift.Hashable {}

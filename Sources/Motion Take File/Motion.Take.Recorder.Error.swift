@@ -12,3 +12,5 @@
         }
     }
 #endif
+
+extension Motion.Take.Recorder.Error: Swift.Equatable {}

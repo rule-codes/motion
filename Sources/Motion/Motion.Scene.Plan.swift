@@ -6,3 +6,6 @@ extension Motion.Scene {
         public let shows: [Ordinal]
     }
 }
+
+extension Motion.Scene.Plan: Swift.Equatable where State: Swift.Equatable {}
+extension Motion.Scene.Plan: Swift.Hashable where State: Swift.Hashable {}

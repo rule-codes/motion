@@ -16,3 +16,5 @@
         }
     }
 #endif
+
+extension Motion.Reel.Prints: Swift.Hashable where Key: Swift.Hashable {}

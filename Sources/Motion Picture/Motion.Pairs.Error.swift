@@ -15,3 +15,6 @@
         }
     }
 #endif
+
+extension Motion.Pairs.Error: Swift.Equatable {}
+extension Motion.Pairs.Error: Swift.Hashable {}
