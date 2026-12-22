@@ -46,9 +46,12 @@
             edge: Raster<Picture.Pixel>.Edge = .constant(.transparent)
         ) {
             let (width, height) = (Double(Int(clamping: frame.width)), Double(Int(clamping: frame.height)))
-            let corners = [(0, 0), (width, 0), (width, height), (0, height)].map { x, y in
-                let point = placement.projected(Vector([x, y]))
-                return Picture.Plane.Point<2>([point[0], point[1]])
+            let corners = [(0, 0), (width, 0), (width, height), (0, height)].compactMap { x, y in
+                placement.projected(Vector([x, y])).map { Picture.Plane.Point<2>([$0[0], $0[1]]) }
+            }
+            guard corners.count == 4 else {
+                self = .empty
+                return
             }
             let area = Picture.Plane.Path.polygon(vertices: corners) ?? Picture.Plane.Path(subpaths: [])
             self = [.fill(area, .image(Picture.Image(frame, placement: placement, sampling: sampling, edge: edge)))]
