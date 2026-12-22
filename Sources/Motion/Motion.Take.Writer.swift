@@ -12,7 +12,7 @@ extension Motion.Take {
         let numerator: UInt64
         let denominator: UInt64
         var entries: [Written.Entry] = []
-        var kept: [NIST.FIPS.`180`.`4`.Digest: Written.Entry] = [:]
+        var kept: [NIST.FIPS.`180-4`.Digest: Written.Entry] = [:]
         var end = UInt64(Written.head)
 
         public init(rate: Rate) throws(Motion.Take.Error) {
@@ -56,7 +56,7 @@ extension Motion.Take.Writer {
             entry.length.bytes(into: &index, endianness: .little)
             index += entry.digest.bytes
         }
-        var hasher = NIST.FIPS.`180`.`4`.SHA256.Hasher()
+        var hasher = NIST.FIPS.`180-4`.SHA256.Hasher()
         hasher.update(head)
         hasher.update(index)
         var foot: [Byte] = []
