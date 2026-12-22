@@ -42,13 +42,17 @@
         @Test
         func `Motion.Hosting.Picture.Frames.feed(first:ahead:as:) of a function makes the feed`() {
             // CEILING: the feed actor, its recent pictures and the form.
-            Self.record("Motion.Hosting.Picture.Frames.feed(first:ahead:as:)", expected: 5) { Benchmark.consume(Self.framesPicture.feed(first: 2, ahead: 1, as: { position, _ in position })) }
+            Self.record("Motion.Hosting.Picture.Frames.feed(first: Cardinal, ahead: Cardinal?, as: (_ position: Ordinal, _ raster: Raster<Picture::Picture.Pixel>) -> Frame)", expected: 5) {
+                Benchmark.consume(Self.framesPicture.feed(first: 2, ahead: 1, as: { position, _ in position }))
+            }
         }
 
         @Test
         func `Motion.Hosting.Picture.Frames.feed(first:ahead:as:) of a form makes the feed`() {
             // CEILING: the feed actor and its recent pictures.
-            Self.record("Motion.Hosting.Picture.Frames.feed(first:ahead:as:)", expected: 5) { Benchmark.consume(Self.framesPicture.feed(first: 2, ahead: 1, as: .take)) }
+            Self.record("Motion.Hosting.Picture.Frames.feed(first: Cardinal, ahead: Cardinal?, as: Form<Frame>)", expected: 5) {
+                Benchmark.consume(Self.framesPicture.feed(first: 2, ahead: 1, as: .take))
+            }
         }
 
         @Test(.timeLimit(.minutes(1)))
@@ -63,7 +67,7 @@
         @Test(.timeLimit(.minutes(1)))
         func `Motion.Hosting.Picture.Frames.drawn(_:as:) of a function draws the frames`() async {
             // CEILING: the frames are drawn on tasks of a task group.
-            Self.record("Motion.Hosting.Picture.Frames.drawn(_:as:)", expected: 105) {
+            Self.record("Motion.Hosting.Picture.Frames.drawn(_: [Ordinal], as: (_ position: Ordinal, _ raster: Raster<Picture::Picture.Pixel>) -> Frame)", expected: 105) {
                 do throws(Motion.Hosting.Picture.Frames.Error) { Benchmark.consume(try await Self.framesPicture.drawn(Self.framesPositions, as: { position, _ in position })) } catch {
                     Issue.record(error)
                 }
@@ -73,7 +77,7 @@
         @Test(.timeLimit(.minutes(1)))
         func `Motion.Hosting.Picture.Frames.drawn(_:as:) of a form draws the frames`() async {
             // CEILING: the frames are drawn on tasks of a task group.
-            Self.record("Motion.Hosting.Picture.Frames.drawn(_:as:)", expected: 105) {
+            Self.record("Motion.Hosting.Picture.Frames.drawn(_: [Ordinal], as: Form<Frame>)", expected: 105) {
                 do throws(Motion.Hosting.Picture.Frames.Error) { Benchmark.consume(try await Self.framesKeeping.drawn(Self.framesPositions, as: .take)) } catch { Issue.record(error) }
             }
         }

@@ -86,19 +86,18 @@
 
         public func positions(of keys: [Key]? = nil) -> [Ordinal] {
             guard let keys else { return (0..<Int(clamping: frames)).map { Ordinal(UInt($0)) } }
-            var starts: [Int] = []
-            var start = 0
-            for part in parts {
-                starts.append(start)
-                start += Int(clamping: part.frames)
-            }
-            var indices: [Key: [Int]] = [:]
-            for index in parts.indices { indices[parts[index].key, default: []].append(index) }
-            return keys.flatMap { key in
-                (indices[key] ?? []).flatMap { index in
-                    (starts[index]..<starts[index] + Int(clamping: parts[index].frames)).map { Ordinal(UInt($0)) }
+            var positions: [Ordinal] = []
+            for key in keys {
+                var start = 0
+                for part in parts {
+                    let end = start + Int(clamping: part.frames)
+                    if part.key == key {
+                        for position in start..<end { positions.append(Ordinal(UInt(position))) }
+                    }
+                    start = end
                 }
             }
+            return positions
         }
 
         public func instants(_ instants: [Rational], of keys: [Key]?) -> [Rational] {
