@@ -278,6 +278,7 @@ let package = Package(
                 .target(name: "Motion Reel Metal", condition: .when(platforms: [.macOS, .iOS, .tvOS, .visionOS])),
                 .product(name: "Picture", package: "picture"),
                 .product(name: "Picture CPU", package: "picture"),
+                .product(name: "Picture Drawing", package: "picture"),
                 .product(name: "Picture Metal", package: "picture", condition: .when(platforms: [.macOS, .iOS, .tvOS, .visionOS])),
                 .product(name: "Picture PNG", package: "picture"),
                 .product(name: "Timeline", package: "timeline"),

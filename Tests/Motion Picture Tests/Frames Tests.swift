@@ -71,6 +71,47 @@
             #expect(raw.name?(0) != deflated.name?(0))
         }
 
+        static func expectSame<Frame: Sendable & Equatable>(_ form: Motion.Hosting.Picture.Frames.Form<Frame>) async throws {
+            let frames = Self.frames(workers: 1)
+            let working = try await frames.drawn([1]) { _, raster in raster }[0]
+            let drawn = try await frames.drawn([1], as: form)[0]
+            #expect(form.make(1, working) == drawn)
+            let bytes = try #require(form.bytes(drawn))
+            #expect(form.frame(bytes) == drawn)
+        }
+
+        @Test func `each form makes from working pixels the frame it makes from encoded ones, and reads it back`() async throws {
+            try await Self.expectSame(.movie)
+            try await Self.expectSame(.deflated)
+            try await Self.expectSame(.buffer)
+            try await Self.expectSame(.take)
+            #expect(Motion.Hosting.Picture.Frames.Form<Raster<Pixel.BGRA>>.buffer.name?(0) != Motion.Hosting.Picture.Frames.Form<Raster<Pixel.BGRA>>.deflated.name?(0))
+        }
+
+        @Test func `a form made of a function alone keeps nothing to read back`() {
+            let form = Motion.Hosting.Picture.Frames.Form { position, _ in position }
+            #expect(form.name == nil && form.bytes(3) == nil && form.frame([]) == nil)
+        }
+
+        @Test func `PNG frames kept in a store are read back as they were made`() async throws {
+            var frames = Self.frames(workers: 2)
+            frames.store = Picture.Store.cpu(File.Cache(File.Directory(try File.Path(validating: Scratch.path()))))
+            let made = try await frames.drawn([0, 1], as: .png).map { try $0.get() }
+            frames.drawing = .absent
+            #expect(try await frames.drawn([0, 1], as: .png).map { try $0.get() } == made)
+        }
+
+        @Test func `the key of frames tells their positions and form apart, and there is none without a store or a named form`() async throws {
+            var frames = Self.frames(workers: 2)
+            #expect(try await frames.key(of: [0, 1], as: .take) == nil)
+            frames.store = Picture.Store.cpu(File.Cache(File.Directory(try File.Path(validating: Scratch.path()))))
+            let key = try #require(try await frames.key(of: [0, 1], as: .take))
+            #expect(try await frames.key(of: [0, 1], as: .take) == key)
+            #expect(try await frames.key(of: [1, 0], as: .take) != key)
+            #expect(try await frames.key(of: [0, 1], as: Motion.Hosting.Picture.Frames.Form<Raster<Pixel.BGRA>>.movie) != key)
+            #expect(try await frames.key(of: [0, 1], as: Motion.Hosting.Picture.Frames.Form { position, _ in position }) == nil)
+        }
+
         @Sendable static func picture(_ position: Ordinal) -> Picture {
             let step = Double(Int(bitPattern: position))
             var moved = still
@@ -202,6 +243,21 @@
             #expect(try await frames.rasters(positions) == (try positions.map(Self.plain)))
             let feed = frames.feed(first: 6, ahead: 2)
             for position: Ordinal in [0, 1, 2, 3, 4, 5] { #expect(try await feed.frame(at: position) == Self.plain(position)) }
+        }
+
+        @Test func `a drawing that answers encoded pixels where working ones were asked still gives each frame`() async throws {
+            let cpu = Picture.Drawing.cpu
+            let encoding = Picture.Drawing(
+                make: { input throws(Typesetting.Error) in try await cpu.make(input.making) },
+                draw: { input throws(Picture.Renderer.Error) in
+                    let ground = Raster(width: input.width, height: input.height, repeating: input.background)
+                    return Picture.Drawing.Frame(pixels: .encoded(try Picture.Renderer.cpu.encoded(input.picture, over: ground)))
+                }
+            )
+            var frames = Self.frames(workers: 2)
+            frames.drawing = encoding
+            let made = try await frames.drawn([0, 4]) { _, raster in raster.map { Pixel.BGRA($0) } }
+            #expect(made == (try [0, 4].map(Self.plain)))
         }
 
         @Test func `a frame the renderer refuses fails the run with its position`() async throws {

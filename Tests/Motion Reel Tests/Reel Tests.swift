@@ -1,14 +1,18 @@
 #if Timeline
+    import File_Cache
+    import File_System
     import Motion
     import Motion_Reel
     import Picture
+    import Picture_Drawing
     import Picture_PNG
+    import Picture_Store
     import Synchronization
     import Test_Apple
     import Testing
     import Timeline
 
-    @Suite(.timeLimit(.minutes(3)), .deadline(.seconds(180))) struct `Reel Tests` {
+    @Suite(.timeLimit(.minutes(3)), .deadline(.seconds(180)), .scratch) struct `Reel Tests` {
         typealias Tests = Drawn
         typealias Reel = Motion.Reel<String>
 
@@ -230,6 +234,63 @@
             let part = try await reel.prints(Reel.Proof(stills: [1]), of: ["b"])
             let fourth = try await frames.drawn([4]) { _, raster in raster }
             #expect(part.stills[1] == (try Self.png(fourth[0])))
+        }
+
+        static func store() throws -> Picture.Store {
+            Picture.Store.cpu(File.Cache(File.Directory(try File.Path(validating: Scratch.path()))))
+        }
+
+        @Test func `a proof printed again from a store is the proof printed first`() async throws {
+            let reel = Self.reel(layered: true)
+            let store = try Self.store()
+            let proof = Reel.Proof(
+                sheets: [Reel.Sheet("cut", frames: [2, 5], columns: 2)],
+                stills: [5, 7],
+                pictures: ["plain": .empty, "square": [Tests.rectangle(1, 1, 4, 4, .white)]]
+            )
+            let first = try await reel.prints(proof, store: store)
+            let again = try await reel.prints(proof, store: store, drawing: .absent)
+            #expect(again.sheets == first.sheets && again.stills == first.stills)
+            #expect(first.stills.count == 2 && first.pictures.count == 2)
+            #expect(first.pictures["plain"] != first.pictures["square"])
+        }
+
+        @Test func `the key of a reel is the same for the same frames and another for fewer`() async throws {
+            let reel = Self.reel()
+            let store = try Self.store()
+            let key = try #require(try await reel.key(store: store))
+            #expect(try await reel.key(store: store) == key)
+            #expect(try await reel.key(every: 2, store: store) != key)
+            #expect(try await reel.key(of: ["b"], store: store) != key)
+        }
+
+        @Test func `a draft draws every step'th frame and says which of them stands at each position`() async throws {
+            let reel = Self.reel()
+            let draft = reel.draft(["b"], every: 2)
+            #expect(draft.places == [0, 0, 1, 1, 2])
+            let drawn = try await reel.hosting().rasters([3, 5, 7])
+            for (place, raster) in drawn.enumerated() {
+                #expect(try await draft.feed.frame(at: Ordinal(UInt(place))) == raster)
+            }
+            #expect(try await draft.feed.frame(at: 3) == nil)
+        }
+
+        @Test func `an instant of chosen parts shows their frame, and none past their end`() async throws {
+            let reel = Self.reel()
+            let shown = try await reel.frames(at: [.zero, reel.format.rate.start(of: 5)], of: ["b"])
+            #expect(shown[0] == (try await reel.hosting().rasters([3])[0]))
+            #expect(shown[1] == nil)
+        }
+
+        @Test func `a layer of a timeline lives as long as the timeline's layer`() {
+            let content: @Sendable (Reel.Frame) -> Picture = { _ in .empty }
+            let layer = Reel.Layer("bar", Timeline.Layer(content, over: 0..<1))
+            #expect(layer.alive(at: .zero) && !layer.alive(at: 1))
+        }
+
+        @Test func `a building failure with no layer at fault is named after the part shown`() {
+            let failure = Motion.Hosting.Picture.Frames.Error.building(.measure, at: 3)
+            #expect(Self.reel(layered: true).failure(failure) == .building("b", .measure))
         }
 
         @Test func `a proof that asks for a frame beyond the frames printed fails before drawing`() async {

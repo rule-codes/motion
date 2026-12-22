@@ -12,6 +12,8 @@
     import Testing
 
     @Suite(.timeLimit(.minutes(3)), .deadline(.seconds(180)), .scratch) struct `Pairs Tests` {
+        typealias Tests = `Picture Tests`
+
         @Test func `the instants are every step from zero before the end, in sheets of a count`() throws {
             let tenth = try Rational(numerator: 1, denominator: 10)
             let sheets = Motion.Pairs.instants(every: tenth, before: try Rational(numerator: 1, denominator: 2), count: 2)
@@ -20,9 +22,7 @@
         }
 
         @Test func `a label writes the instant in seconds with two decimals above its pair, in the font given`() throws {
-            let path = "/System/Library/Fonts/Supplemental/Arial.ttf"
-            guard FileManager.default.fileExists(atPath: path) else { return }
-            let font = [Byte](bitPatterns: [UInt8](try Data(contentsOf: URL(filePath: path))))
+            let font = Tests.boxes
             let pixel = try #require(Pixel.BGRA(blue: 0, green: 0, red: 0, alpha: 255))
             let black = Raster(width: 64, height: 36, repeating: pixel)
             let layout = Motion.Pairs(width: 64, height: 36, label: Motion.Pairs.Label(font: font, size: 16))
