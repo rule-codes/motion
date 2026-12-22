@@ -18,13 +18,13 @@
         @Test
         func `Motion.Reel.Proof.overview(of:) of a count lists the frames`() {
             // CEILING: the frames, the frames shown, the stills and the sheet.
-            Self.record("Motion.Reel.Proof.overview(of:)", expected: 7) { Benchmark.consume(Motion.Reel<Int>.Proof.overview(of: Cardinal(5))) }
+            Self.record("Motion.Reel.Proof.overview(of: Cardinal)", expected: 7) { Benchmark.consume(Motion.Reel<Int>.Proof.overview(of: Cardinal(5))) }
         }
 
         @Test
         func `Motion.Reel.Proof.overview(of:) of frames lists the frames`() {
             // CEILING: the frames shown, the stills and the sheet.
-            Self.record("Motion.Reel.Proof.overview(of:)", expected: 7) { Benchmark.consume(Motion.Reel<Int>.Proof.overview(of: Self.reelPositions)) }
+            Self.record("Motion.Reel.Proof.overview(of: [Ordinal])", expected: 7) { Benchmark.consume(Motion.Reel<Int>.Proof.overview(of: Self.reelPositions)) }
         }
 
         @Test
