@@ -224,8 +224,6 @@ let package = Package(
             name: "Motion SwiftUI AppKit Tests",
             dependencies: [
                 .product(name: "Test Apple", package: "test"),
-                // swift-linter:disable:next unimported product
-                // REASON: the fixture's process loads this library at launch by its file, so no source imports it.
                 .product(name: "Clock Interposed Interposition", package: "clock"),
                 .target(name: "Motion"),
                 .target(name: "Motion SwiftUI AppKit"),
