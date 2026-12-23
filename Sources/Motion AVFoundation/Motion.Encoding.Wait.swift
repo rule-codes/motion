@@ -101,9 +101,15 @@
                 }
             }
             defer { watching.cancel() }
-            let next = Progress.Next(events)
             while true {
-                let event = await Thread::Thread.Timeout.answer(within: limit, expired: { exporting.cancel() }, { await next() })
+                let event = await Thread::Thread.Timeout.answer(
+                    within: limit,
+                    expired: { exporting.cancel() },
+                    {
+                        var rest = events.makeAsyncIterator()
+                        return await rest.next(isolation: nil)
+                    }
+                )
                 switch event {
                 case .some(.some(.ended(let result))): return try result.get()
                 case .some(.some(.moved)): continue

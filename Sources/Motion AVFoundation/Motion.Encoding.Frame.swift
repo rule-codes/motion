@@ -15,8 +15,6 @@
                 compatibility: [.cgBitmapContext, .cgImage, .metalTexture]
             )
             attributes.backing = .ioSurface
-            // swift-linter:disable:next do throws for typed catch
-            // REASON: CVMutablePixelBuffer.init throws untyped CoreVideo errors; failure falls back to CPU raster.
             do {
                 return .buffer(CVReadOnlyPixelBuffer(try CVMutablePixelBuffer(attributes)))
             } catch {
