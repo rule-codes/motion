@@ -11,7 +11,7 @@
     extension Motion.Encoding.Wait {
         @TaskLocal static var limit: Swift.Duration = .seconds(120)
 
-        @TaskLocal static var clock: (any Clock.Nonsending<Swift.Duration>)? = nil
+        @TaskLocal static var clock: (any Clock.`Protocol`<Swift.Duration>)? = nil
 
         static func answer<Answer: Sendable>(
             _ what: Swift.String,
