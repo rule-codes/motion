@@ -154,7 +154,7 @@
             `Encoding Tests`.gradient(position)
         }
 
-        struct Armed: Clock.Nonsending, Sendable {
+        struct Armed: Clock.`Protocol`, Sendable {
             typealias Instant = Clock.Test.Instant
 
             let base = Clock.Test()
