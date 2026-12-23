@@ -11,6 +11,6 @@
             case sheet(Raster<Picture::Picture.Pixel>.Error)
         }
     }
-#endif
 
-extension Motion.Hosting.Picture.Frames.Error: Swift.Hashable {}
+    extension Motion.Hosting.Picture.Frames.Error: Swift.Hashable {}
+#endif

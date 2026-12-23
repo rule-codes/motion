@@ -17,6 +17,6 @@
             }
         }
     }
-#endif
 
-extension Motion.Pairs.Pair: Swift.Hashable {}
+    extension Motion.Pairs.Pair: Swift.Hashable {}
+#endif

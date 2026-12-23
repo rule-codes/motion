@@ -19,6 +19,6 @@
             case take(Motion.Take.Error)
         }
     }
-#endif
 
-extension Motion.Reel.Error: Swift.Hashable where Key: Swift.Hashable {}
+    extension Motion.Reel.Error: Swift.Hashable where Key: Swift.Hashable {}
+#endif

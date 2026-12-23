@@ -30,6 +30,6 @@
             return Self(sheets: [Motion.Reel.Sheet(frames: shown, columns: 10)], stills: stills)
         }
     }
-#endif
 
-extension Motion.Reel.Proof: Swift.Hashable where Key: Swift.Hashable {}
+    extension Motion.Reel.Proof: Swift.Hashable where Key: Swift.Hashable {}
+#endif

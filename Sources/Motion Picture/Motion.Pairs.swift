@@ -94,7 +94,7 @@
             return Motion.Hosting.Picture.Frames.shrunk(linear, width: width, height: height)
         }
     }
-#endif
 
-extension Motion.Pairs: Swift.Equatable {}
-extension Motion.Pairs: Swift.Hashable {}
+    extension Motion.Pairs: Swift.Equatable {}
+    extension Motion.Pairs: Swift.Hashable {}
+#endif

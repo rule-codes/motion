@@ -11,6 +11,6 @@
             case finished
         }
     }
-#endif
 
-extension Motion.Take.Recorder.Error: Swift.Equatable {}
+    extension Motion.Take.Recorder.Error: Swift.Equatable {}
+#endif
