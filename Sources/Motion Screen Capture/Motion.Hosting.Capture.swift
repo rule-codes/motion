@@ -11,9 +11,7 @@
     extension Motion.Hosting.Capture {
         package static func window(_ number: Int) async -> Result<Self, Failure> {
             let content: SCShareableContent
-            // swift-linter:disable:next do throws for typed catch
-            // REASON: SCShareableContent throws untyped; its error becomes the failure's reason.
-            do {
+            do throws(any Swift.Error) {
                 content = try await SCShareableContent.excludingDesktopWindows(false, onScreenWindowsOnly: false)
             } catch {
                 return .failure(Failure(reason: "\(error)"))
@@ -32,9 +30,7 @@
             config.ignoreShadowsSingleWindow = true
             config.pixelFormat = kCVPixelFormatType_32BGRA
             unsafe config.colorSpaceName = CGColorSpace.sRGB
-            // swift-linter:disable:next do throws for typed catch
-            // REASON: SCScreenshotManager.captureImage throws untyped; its error becomes the failure's reason.
-            do {
+            do throws(any Swift.Error) {
                 return .success(try await SCScreenshotManager.captureImage(contentFilter: filter, configuration: config))
             } catch {
                 return .failure(Failure(reason: "\(error)"))

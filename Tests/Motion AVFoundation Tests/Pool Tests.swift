@@ -69,9 +69,7 @@
                 let clock = ContinuousClock()
                 let start = clock.now
                 let run = await Self.busy(within: 10) { () async -> (any Swift.Error)? in
-                    // swift-linter:disable:next do throws for typed catch
-                    // REASON: TaskLocal.withValue throws untyped; the failure is checked by its case below.
-                    do {
+                    do throws(any Swift.Error) {
                         try await Motion.Encoding.Wait.$limit.withValue(.seconds(1)) {
                             _ = try await Motion.Encoding.read(movie.file) { _, _ in }
                         }
@@ -94,9 +92,7 @@
                 let held = DispatchSemaphore(value: 0)
                 let clock = Armed()
                 let run = await Self.busy { () async -> (any Swift.Error)? in
-                    // swift-linter:disable:next do throws for typed catch
-                    // REASON: TaskLocal.withValue throws untyped; the failure is checked by its text below.
-                    do {
+                    do throws(any Swift.Error) {
                         try await Motion.Encoding.Wait.$clock.withValue(clock) {
                             try await Motion.Encoding.Wait.$limit.withValue(.milliseconds(200)) {
                                 _ = try await Motion.Encoding.Wait.answer("a sample", on: Thread::Thread.Executor()) {
@@ -171,8 +167,6 @@
 
             var now: Instant { base.now }
 
-            // swift-linter:disable:next untyped throws
-            // REASON: `Clock.Nonsending.sleep(until:tolerance:)`, which this witnesses, throws untyped.
             func sleep(until deadline: Instant, tolerance: Swift.Duration?) async throws {
                 arm.yield()
                 try await base.sleep(until: deadline, tolerance: tolerance)

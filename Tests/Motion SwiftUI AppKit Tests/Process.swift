@@ -30,9 +30,7 @@
             let complaints = Pipe()
             process.standardOutput = pipe
             process.standardError = complaints
-            // swift-linter:disable:next do throws for typed catch
-            // REASON: Process.run throws untyped; a fixture that cannot start prints nothing and every expectation on it fails.
-            do {
+            do throws(any Swift.Error) {
                 try process.run()
             } catch {
                 return ["status": ["not started: \(error)"]]

@@ -22,7 +22,7 @@ let package = Package(
         .library(name: "Motion Reel Metal", targets: ["Motion Reel Metal"]),
     ],
     traits: [
-        .trait(name: "Timeline", description: "Motion Reel: a take cut on a timeline into frames, over Timeline"),
+        .trait(name: "Timeline", description: "Motion Reel: a take cut on a timeline into frames, over Timeline", enabledTraits: ["Picture"]),
         .trait(name: "Picture", description: "Motion Picture: a take and its frames drawn as pictures of swift-picture"),
         .trait(name: "FileSystem", description: "Motion Take File: takes kept in files through swift-file-system"),
         .trait(name: "Encoding", description: "Motion AVFoundation: movies written and read through AVFoundation, with their ITU-T H 273 colour signal"),
@@ -224,6 +224,9 @@ let package = Package(
             name: "Motion SwiftUI AppKit Tests",
             dependencies: [
                 .product(name: "Test Apple", package: "test"),
+                // swift-linter:disable:next unimported product
+                // REASON: the fixture's process loads this library at launch by its file, so no source imports it.
+                .product(name: "Clock Interposed Interposition", package: "clock"),
                 .target(name: "Motion"),
                 .target(name: "Motion SwiftUI AppKit"),
                 .target(name: "Motion Fixture"),
