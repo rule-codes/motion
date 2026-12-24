@@ -2,7 +2,7 @@ import Binary
 public import Byte
 import IETF_RFC_1951
 import Integer
-import NIST_FIPS_180_4
+import NIST_FIPS_180
 import Pixel
 import Raster_Pixel
 import Rate
@@ -38,7 +38,7 @@ extension Motion.Take.Written {
         let start = number(foot, at: 0)
         guard start >= UInt64(Self.head), start <= end - 8, end - start <= UInt64(Int.max) else { throw .index }
         let index = try exactly(read, start, Int(end - start))
-        var hasher = NIST.FIPS.`180-4`.SHA256.Hasher()
+        var hasher = NIST.FIPS.`180`.SHA256.Hasher()
         hasher.update(head)
         hasher.update(index)
         guard hasher.finalize().bytes == Array(foot[8..<40]) else { throw .index }
@@ -58,7 +58,7 @@ extension Motion.Take.Written {
             let entry = Entry(
                 offset: number(index, at: at),
                 length: number(index, at: at + 8),
-                digest: NIST.FIPS.`180-4`.Digest(bytes: Array(index[(at + 16)..<(at + 48)]))
+                digest: NIST.FIPS.`180`.Digest(bytes: Array(index[(at + 16)..<(at + 48)]))
             )
             guard entry.offset >= UInt64(Self.head), entry.length <= start, entry.offset <= start - entry.length else { throw .index }
             return entry
@@ -88,7 +88,7 @@ extension Motion.Take.Written {
         _ compressed: [Byte],
         width: Cardinal,
         height: Cardinal,
-        digest: NIST.FIPS.`180-4`.Digest,
+        digest: NIST.FIPS.`180`.Digest,
         at position: Ordinal
     ) throws(Motion.Take.Error) -> Raster<Pixel.BGRA> {
         let raster: Raster<Pixel.BGRA>

@@ -1,5 +1,5 @@
 public import Byte
-public import NIST_FIPS_180_4
+public import NIST_FIPS_180
 public import Pixel
 public import Raster
 
@@ -7,14 +7,14 @@ extension Motion.Take {
     public struct Frame: Sendable {
         public let width: Cardinal
         public let height: Cardinal
-        public let digest: NIST.FIPS.`180-4`.Digest
+        public let digest: NIST.FIPS.`180`.Digest
         let pixels: Pixels
 
         public init(_ raster: Raster<Pixel.BGRA>) {
             self.init(raster, digest: Self.digest(of: raster))
         }
 
-        init(_ raster: Raster<Pixel.BGRA>, digest: NIST.FIPS.`180-4`.Digest) {
+        init(_ raster: Raster<Pixel.BGRA>, digest: NIST.FIPS.`180`.Digest) {
             self.width = raster.width
             self.height = raster.height
             self.digest = digest
@@ -24,7 +24,7 @@ extension Motion.Take {
         init(
             width: Cardinal,
             height: Cardinal,
-            digest: NIST.FIPS.`180-4`.Digest,
+            digest: NIST.FIPS.`180`.Digest,
             reading: @escaping @Sendable () throws(Motion.Take.Error) -> Raster<Pixel.BGRA>
         ) {
             self.width = width
@@ -67,8 +67,8 @@ extension Motion.Take.Frame {
         if case .compressed(let bytes) = pixels { bytes } else { nil }
     }
 
-    static func digest(of raster: Raster<Pixel.BGRA>) -> NIST.FIPS.`180-4`.Digest {
-        var hasher = NIST.FIPS.`180-4`.SHA256.Hasher()
+    static func digest(of raster: Raster<Pixel.BGRA>) -> NIST.FIPS.`180`.Digest {
+        var hasher = NIST.FIPS.`180`.SHA256.Hasher()
         let size = (UInt64(Int(clamping: raster.width)).littleEndian, UInt64(Int(clamping: raster.height)).littleEndian)
         withUnsafeBytes(of: size) { bytes in
             unsafe hasher.update(.init(_unsafeBytes: bytes))
