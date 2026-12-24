@@ -12,11 +12,11 @@ Licence: AGPL 3.0 only, or the [commercial licence](https://rule.codes/licence),
 - `.product(name: "Motion", package: "motion")`
 - `.product(name: "Motion AVFoundation", package: "motion")`
 - `.product(name: "Motion SwiftUI AppKit", package: "motion")`
-- `.product(name: "Motion Preview", package: "motion")`
-- `.product(name: "Motion Take File", package: "motion")`
-- `.product(name: "Motion Picture", package: "motion")`
+- `.product(name: "Motion Preview", package: "motion")`, which needs `traits: ["Preview"]` on the `.package` line
+- `.product(name: "Motion Take File", package: "motion")`, which needs `traits: ["File"]` on the `.package` line
+- `.product(name: "Motion Picture", package: "motion")`, which needs `traits: ["Picture"]` on the `.package` line
 - `.product(name: "Motion Reel", package: "motion")`
-- `.product(name: "Motion Reel Metal", package: "motion")`
+- `.product(name: "Motion Reel Metal", package: "motion")`, which needs `traits: ["Metal"]` on the `.package` line
 
 ## Products
 
