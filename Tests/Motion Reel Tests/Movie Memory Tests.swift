@@ -37,7 +37,7 @@
 
         static func footprint() -> UInt64 {
             var usage = rusage_info_v4()
-            let status = unsafe withUnsafeMutablePointer(to: &usage) { pointer in
+            let status = withUnsafeMutablePointer(to: &usage) { pointer in
                 unsafe pointer.withMemoryRebound(to: rusage_info_t?.self, capacity: 1) { rebound in
                     unsafe proc_pid_rusage(getpid(), RUSAGE_INFO_V4, rebound)
                 }
