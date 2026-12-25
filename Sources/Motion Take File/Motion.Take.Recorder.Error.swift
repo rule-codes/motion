@@ -12,5 +12,5 @@
         }
     }
 
-    extension Motion.Take.Recorder.Error: Swift.Equatable {}
+    extension Motion.Take.Recorder.Error: Swift.Hashable {}
 #endif
