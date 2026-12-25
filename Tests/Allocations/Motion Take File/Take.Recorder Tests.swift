@@ -49,7 +49,7 @@
         @Test
         func `Motion.Take.Recorder.append(_:) of a frame written before writes nothing`() {
             // CEILING: the index entry of the frame grows the writer's entries.
-            Self.record("Motion.Take.Recorder.append(_:)", expected: 3) {
+            Self.record("Motion.Take.Recorder.append(_: Motion.Take.Frame)", expected: 3) {
                 do throws(Motion.Take.Recorder.Error) { Benchmark.consume(try Self.recorder.append(Self.recorderFrame)) } catch { Issue.record(error) }
             }
         }
@@ -57,7 +57,7 @@
         @Test
         func `Motion.Take.Recorder.append(_:) of a raster written before writes nothing`() {
             // CEILING: the index entry of the frame grows the writer's entries.
-            Self.record("Motion.Take.Recorder.append(_:)", expected: 3) {
+            Self.record("Motion.Take.Recorder.append(_: Raster<Pixel.BGRA>)", expected: 3) {
                 do throws(Motion.Take.Recorder.Error) { Benchmark.consume(try Self.recorder.append(Self.recorderRaster)) } catch { Issue.record(error) }
             }
         }

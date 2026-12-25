@@ -37,8 +37,8 @@
 
         @Test
         func `Motion.Pairs.png(_:renderer:) writes the sheet`() {
-            // CEILING: the sheet, the image and the compressed bytes.
-            Self.record("Motion.Pairs.png(_:renderer:)", expected: 56) { do throws(Motion.Pairs.Error) { Benchmark.consume(try Self.pairs.png(Self.pairsPairs)) } catch { Issue.record(error) } }
+            // CEILING: the sheet, the image, the encoder's rows and chunks, and the compressor's copy of its input and symbol counts.
+            Self.record("Motion.Pairs.png(_:renderer:)", expected: 61) { do throws(Motion.Pairs.Error) { Benchmark.consume(try Self.pairs.png(Self.pairsPairs)) } catch { Issue.record(error) } }
         }
     }
 #endif

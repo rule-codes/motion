@@ -108,8 +108,8 @@
 
         @Test
         func `Motion.Hosting.Picture.Frames.png(_:) writes the PNG`() {
-            // CEILING: the image, its filtered rows and the compressed bytes.
-            Self.record("Motion.Hosting.Picture.Frames.png(_:)", expected: 25) {
+            // CEILING: the image, the encoder's rows and chunks, and the compressor's copy of its input and symbol counts.
+            Self.record("Motion.Hosting.Picture.Frames.png(_:)", expected: 34) {
                 do throws(W3C.PNG.Image.Error) { Benchmark.consume(try Motion.Hosting.Picture.Frames.png(Self.framesWorking)) } catch { Issue.record(error) }
             }
         }

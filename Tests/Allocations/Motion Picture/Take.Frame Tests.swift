@@ -56,25 +56,35 @@
         @Test
         func `Picture.init(_:placement:sampling:edge:) of a transform places the frame`() {
             // CEILING: the corners, the path and the picture's elements.
-            Self.record("Picture.init(_:placement:sampling:edge:)", expected: 10) { Benchmark.consume(Picture(Self.pictureFrame)) }
+            Self.record("Picture.init(_: Motion.Take.Frame, placement: Picture.Transform, sampling: Raster<Picture.Pixel>.Sampling, edge: Raster<Picture.Pixel>.Edge)", expected: 10) {
+                Benchmark.consume(Picture(Self.pictureFrame))
+            }
         }
 
         @Test
         func `Picture.init(_:placement:sampling:edge:) of a matrix places the frame`() {
             // CEILING: the corners, the path and the picture's elements.
-            Self.record("Picture.init(_:placement:sampling:edge:)", expected: 10) { Benchmark.consume(Picture(Self.pictureFrame, placement: Matrix<3, 3, Double>(Picture.Transform.identity))) }
+            Self.record("Picture.init(_: Motion.Take.Frame, placement: Matrix<3, 3, Double>, sampling: Raster<Picture.Pixel>.Sampling, edge: Raster<Picture.Pixel>.Edge)", expected: 10) {
+                Benchmark.consume(Picture(Self.pictureFrame, placement: Matrix<3, 3, Double>(Picture.Transform.identity)))
+            }
         }
 
         @Test
         func `Picture.init(_:at:outside:placement:sampling:edge:) of a transform places the frame`() {
             // CEILING: the corners, the path and the picture's elements.
-            Self.record("Picture.init(_:at:outside:placement:sampling:edge:)", expected: 13) { Benchmark.consume(Picture(Self.pictureTake, at: .zero)) }
+            Self.record(
+                "Picture.init(_: Motion.Take, at: Rational, outside: Motion.Take.Edge, placement: Picture.Transform, sampling: Raster<Picture.Pixel>.Sampling, edge: Raster<Picture.Pixel>.Edge)",
+                expected: 13
+            ) { Benchmark.consume(Picture(Self.pictureTake, at: .zero)) }
         }
 
         @Test
         func `Picture.init(_:at:outside:placement:sampling:edge:) of a matrix places the frame`() {
             // CEILING: the corners, the path and the picture's elements.
-            Self.record("Picture.init(_:at:outside:placement:sampling:edge:)", expected: 13) {
+            Self.record(
+                "Picture.init(_: Motion.Take, at: Rational, outside: Motion.Take.Edge, placement: Matrix<3, 3, Double>, sampling: Raster<Picture.Pixel>.Sampling, edge: Raster<Picture.Pixel>.Edge)",
+                expected: 13
+            ) {
                 Benchmark.consume(Picture(Self.pictureTake, at: .zero, placement: Matrix<3, 3, Double>(Picture.Transform.identity)))
             }
         }

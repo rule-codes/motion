@@ -11,8 +11,8 @@
 
         @Test
         func `Motion.Take.Frame.init(compressing:) compresses the raster`() {
-            // CEILING: the compressed bytes.
-            Self.record("Motion.Take.Frame.init(compressing:)", expected: 6) { Benchmark.consume(Motion.Take.Frame(compressing: Self.takeRaster)) }
+            // CEILING: the compressed bytes; the compressor copies its input and counts the symbols to write the smallest of three block forms.
+            Self.record("Motion.Take.Frame.init(compressing:)", expected: 9) { Benchmark.consume(Motion.Take.Frame(compressing: Self.takeRaster)) }
         }
 
         @Test

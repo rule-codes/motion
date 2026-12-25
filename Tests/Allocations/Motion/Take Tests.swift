@@ -34,13 +34,17 @@
 
         @Test
         func `Motion.Take.init(_:rate:) of frames allocates nothing`() {
-            Self.record("Motion.Take.init(_:rate:)", expected: 0) { do throws(Motion.Take.Error) { Benchmark.consume(try Motion.Take(Self.takeFrames, rate: .thirty)) } catch { Issue.record(error) } }
+            Self.record("Motion.Take.init(_: [Frame], rate: Rate)", expected: 0) {
+                do throws(Motion.Take.Error) { Benchmark.consume(try Motion.Take(Self.takeFrames, rate: .thirty)) } catch { Issue.record(error) }
+            }
         }
 
         @Test
         func `Motion.Take.init(_:rate:) of rasters makes the frames`() {
             // CEILING: the frames' array, and each raster's digest.
-            Self.record("Motion.Take.init(_:rate:)", expected: 1) { do throws(Motion.Take.Error) { Benchmark.consume(try Motion.Take(Self.takeRasters, rate: .thirty)) } catch { Issue.record(error) } }
+            Self.record("Motion.Take.init(_: [Raster<Pixel.BGRA>], rate: Rate)", expected: 1) {
+                do throws(Motion.Take.Error) { Benchmark.consume(try Motion.Take(Self.takeRasters, rate: .thirty)) } catch { Issue.record(error) }
+            }
         }
 
         @Test
@@ -57,8 +61,8 @@
 
         @Test
         func `Motion.Take.written() writes the bytes`() {
-            // CEILING: the written bytes, the writer's index and each frame's compressed pixels.
-            Self.record("Motion.Take.written()", expected: 32) { do throws(Motion.Take.Error) { Benchmark.consume(try Self.take.written()) } catch { Issue.record(error) } }
+            // CEILING: the written bytes, the writer's index and each frame's compressed pixels, 9 allocations a frame.
+            Self.record("Motion.Take.written()", expected: 38) { do throws(Motion.Take.Error) { Benchmark.consume(try Self.take.written()) } catch { Issue.record(error) } }
         }
 
         @Test
