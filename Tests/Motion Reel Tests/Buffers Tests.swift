@@ -29,7 +29,7 @@
                 frames.store = store
                 let (width, height) = (Int(clamping: frames.width), Int(clamping: frames.height))
                 let positions: [Ordinal] = [0, 1, 2, 3]
-                let drawing = frames.buffers(through: context, first: Cardinal(UInt(positions.count)))
+                let drawing = try #require(frames.buffers(through: [context], first: Cardinal(UInt(positions.count))))
                 var drawn: [Raster<Pixel.BGRA>] = []
                 for position in positions {
                     let frame = try await drawing.frame(at: position)
@@ -56,7 +56,7 @@
                 }
                 await drawing.kept()
                 for key in keys { #expect(store.cache.bytes(for: key) != nil) }
-                let reading = frames.buffers(through: context, first: Cardinal(UInt(positions.count)))
+                let reading = try #require(frames.buffers(through: [context], first: Cardinal(UInt(positions.count))))
                 for (index, position) in positions.enumerated() {
                     let frame = try await reading.frame(at: position)
                     guard case .raster(let read) = try #require(frame) else {
@@ -67,6 +67,24 @@
                 }
             }
 
+            @Test func `several contexts draw the frames one context draws`() async throws {
+                guard let alone = Picture.Renderer.Metal.Owner() else { return }
+                let several = (0..<3).compactMap { _ in Picture.Renderer.Metal.Owner(among: 3) }
+                try #require(several.count == 3)
+                let paper = Picture.Color(red: 0.96, green: 0.94, blue: 0.9)
+                let frames = Motion.Hosting.Picture.Frames(width: 48, height: 30, over: paper, workers: 2, picture: Drawn.picture)
+                let (width, height) = (Int(clamping: frames.width), Int(clamping: frames.height))
+                let count = 8
+                let one = try #require(frames.buffers(through: [alone], first: Cardinal(UInt(count))))
+                let many = try #require(frames.buffers(through: several, first: Cardinal(UInt(count))))
+                for position in 0..<count {
+                    let expected = try Self.raster(try await one.frame(at: Ordinal(UInt(position))), width: width, height: height)
+                    let drawn = try Self.raster(try await many.frame(at: Ordinal(UInt(position))), width: width, height: height)
+                    #expect(drawn == expected, "frame \(position) is the same from either")
+                }
+                #expect(frames.buffers(through: [], first: 1) == nil, "no context draws no frames")
+            }
+
             @Test func `the frames still being kept stay bounded as the film grows`() async throws {
                 guard let context = Picture.Renderer.Metal.Owner() else { return }
                 let store = Picture.Store(File.Cache(File.Directory(try File.Path(validating: Scratch.path()))), edition: Picture.Renderer.Metal.edition)
@@ -74,7 +92,7 @@
                 var frames = Motion.Hosting.Picture.Frames(width: 48, height: 30, over: paper, workers: 1, picture: Drawn.picture)
                 frames.store = store
                 let count = 16
-                let drawing = frames.buffers(through: context, first: Cardinal(UInt(count)))
+                let drawing = try #require(frames.buffers(through: [context], first: Cardinal(UInt(count))))
                 let ahead = await drawing.ahead
                 for position in 0..<count {
                     _ = try await drawing.frame(at: Ordinal(UInt(position)))
@@ -95,7 +113,7 @@
                 guard let context = Picture.Renderer.Metal.Owner() else { return }
                 let paper = Picture.Color(red: 0.96, green: 0.94, blue: 0.9)
                 let frames = Motion.Hosting.Picture.Frames(width: 48, height: 30, over: paper, workers: 2, picture: Drawn.picture)
-                let drawing = frames.buffers(through: context, first: 4)
+                let drawing = try #require(frames.buffers(through: [context], first: 4))
                 let passed = try #require(try await drawing.frame(at: 1))
                 _ = try await drawing.frame(at: 2)
                 await drawing.hold(.success(passed), at: 1, turn: 1)

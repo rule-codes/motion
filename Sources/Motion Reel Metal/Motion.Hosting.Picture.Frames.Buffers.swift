@@ -12,7 +12,7 @@
 
     extension Motion.Hosting.Picture.Frames {
         public actor Buffers {
-            let context: Picture.Renderer.Metal.Owner
+            let contexts: [Picture.Renderer.Metal.Owner]
             let frames: Motion.Hosting.Picture.Frames
             let count: Int
             let ahead: Int
@@ -26,8 +26,8 @@
 
             let pool = Thread::Thread.Pool.shared
 
-            init(context: Picture.Renderer.Metal.Owner, frames: Motion.Hosting.Picture.Frames, count: Int, ahead: Int) {
-                self.context = context
+            init(contexts: [Picture.Renderer.Metal.Owner], frames: Motion.Hosting.Picture.Frames, count: Int, ahead: Int) {
+                self.contexts = contexts
                 self.frames = frames
                 self.count = count
                 self.ahead = ahead
@@ -38,9 +38,10 @@
             }
         }
 
-        public func buffers(through context: Picture.Renderer.Metal.Owner, first count: Cardinal, ahead: Cardinal? = nil) -> Buffers {
-            Buffers(
-                context: context,
+        public func buffers(through contexts: [Picture.Renderer.Metal.Owner], first count: Cardinal, ahead: Cardinal? = nil) -> Buffers? {
+            guard !contexts.isEmpty else { return nil }
+            return Buffers(
+                contexts: contexts,
                 frames: self,
                 count: Int(clamping: count),
                 ahead: Swift.max(Int(clamping: ahead ?? Cardinal(UInt(2 * Int(clamping: workers)))), 1)
@@ -89,6 +90,7 @@
 
         @concurrent
         func drawn(at position: Ordinal) async -> Drawn {
+            let context = contexts[Int(bitPattern: position) % contexts.count]
             let picture: Picture
             do throws(Typesetting.Error) {
                 picture = try await context.make(Picture.Making { [frames] kept throws(Typesetting.Error) in try frames.picture(position, kept) })
@@ -100,13 +102,13 @@
             case .drawn(let frame): return frame
             case .owner: break
             }
-            let frame = await made(picture, at: position)
+            let frame = await made(picture, at: position, through: context)
             await finished(shown, frame)
             return frame
         }
 
         @concurrent
-        func made(_ picture: Picture, at position: Ordinal) async -> Drawn {
+        func made(_ picture: Picture, at position: Ordinal, through context: Picture.Renderer.Metal.Owner) async -> Drawn {
             let form = Motion.Hosting.Picture.Frames.Form<Raster<Pixel.BGRA>>.buffer
             let key = frames.store.flatMap { store in
                 form.name.flatMap { name in
