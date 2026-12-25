@@ -64,6 +64,7 @@ let package = Package(
         .package(url: "https://github.com/rule-codes/hash", branch: "main"),
         .package(url: "https://github.com/rule-codes/signal", branch: "main"),
         .package(url: "https://github.com/rule-codes/timeline", branch: "main"),
+        .package(url: "https://github.com/rule-codes/product", branch: "main", traits: ["Macro"]),
     ],
     targets: [
         .target(
@@ -89,6 +90,7 @@ let package = Package(
             name: "Motion Picture",
             dependencies: [
                 .target(name: "Motion"),
+                .product(name: "Product Macro", package: "product"),
                 .product(name: "Picture", package: "picture"),
                 .product(name: "Picture Coder", package: "picture"),
                 .product(name: "Pixel", package: "pixel"),

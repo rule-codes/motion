@@ -4,36 +4,22 @@
     import Picture_CPU
     import Picture_PNG
     import Pixel
+    import Product_Macro
 
     extension Motion {
+        @Memberwise
         public struct Pairs: Sendable {
             public var width: Cardinal
 
             public var height: Cardinal
 
-            public var columns: Cardinal
+            public var columns: Cardinal = 2
 
-            public var gap: Cardinal
+            public var gap: Cardinal = 8
 
-            public var fill: Picture::Picture.Color
+            public var fill: Picture::Picture.Color = Picture::Picture.Color(gray: 0.12)
 
             public var label: Label?
-
-            public init(
-                width: Cardinal,
-                height: Cardinal,
-                columns: Cardinal = 2,
-                gap: Cardinal = 8,
-                fill: Picture::Picture.Color = Picture::Picture.Color(gray: 0.12),
-                label: Label? = nil
-            ) {
-                self.width = width
-                self.height = height
-                self.columns = columns
-                self.gap = gap
-                self.fill = fill
-                self.label = label
-            }
         }
     }
 
