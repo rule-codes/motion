@@ -17,6 +17,15 @@ import Testing
         #expect(Motion.Review.Change(from: Self.frame(10), to: Self.frame(10)).amount == 0)
     }
 
+    @Test func `a take has one change for each frame, the first of which is none`() throws {
+        let take = try Motion.Take([Self.frame(0), Self.frame(0), Self.frame(0, spot: 255)], rate: .film)
+        let changes = try Motion.Review.changes(of: take)
+        #expect(changes.count == 3)
+        #expect(changes[0].amount == 0)
+        #expect(changes[1].amount == 0)
+        #expect(changes[2].amount > 0)
+    }
+
     @Test func `a one-frame jump amid even motion is flagged, and a cut is not`() {
         var changes = (0..<60).map { Motion.Review.Change(amount: 0.01 + 0.001 * Double($0 % 3)) }
         changes[20] = Motion.Review.Change(amount: 0.2)

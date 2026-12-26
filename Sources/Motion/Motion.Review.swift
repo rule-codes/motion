@@ -1,4 +1,6 @@
 public import Cardinal
+import Pixel
+import Raster
 import Sample
 
 extension Motion {
@@ -28,5 +30,19 @@ extension Motion.Review {
             guard let median = batch.median, let deviation = batch.deviation(.medianAbsolute) else { return true }
             return changes[frame].amount > median + spread * Swift.max(deviation, least / 4)
         }
+    }
+}
+
+extension Motion.Review {
+    public static func changes(of take: Motion.Take, tile: Cardinal = Motion.Review.tile) throws(Motion.Take.Error) -> [Change] {
+        var changes: [Change] = []
+        changes.reserveCapacity(take.frames.count)
+        var previous: Raster<Pixel.BGRA>?
+        for frame in take.frames {
+            let raster = try frame.raster()
+            changes.append(previous.map { Change(from: $0, to: raster, tile: tile) } ?? Change(amount: 0))
+            previous = raster
+        }
+        return changes
     }
 }
