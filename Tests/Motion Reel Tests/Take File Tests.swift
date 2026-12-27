@@ -1,4 +1,4 @@
-#if Timeline
+#if Timeline && FileSystem
     import File_System
     import Motion
     import Motion_Picture

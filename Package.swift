@@ -157,7 +157,7 @@ let package = Package(
             dependencies: [
                 .target(name: "Motion"),
                 .target(name: "Motion SwiftUI AppKit"),
-                .product(name: "Clock Interposed", package: "clock"),
+                .product(name: "Clock Interposed", package: "clock", condition: .when(traits: ["Window"])),
             ],
             path: "Tests/Motion Fixture"
         ),
@@ -225,8 +225,8 @@ let package = Package(
         .testTarget(
             name: "Motion SwiftUI AppKit Tests",
             dependencies: [
-                .product(name: "Test Apple", package: "test"),
-                .product(name: "Clock Interposed Interposition", package: "clock"),
+                .product(name: "Test Apple", package: "test", condition: .when(traits: ["Window"])),
+                .product(name: "Clock Interposed Interposition", package: "clock", condition: .when(traits: ["Window"])),
                 .target(name: "Motion"),
                 .target(name: "Motion SwiftUI AppKit"),
                 .target(name: "Motion Fixture"),
@@ -279,13 +279,13 @@ let package = Package(
                 .product(name: "Picture", package: "picture"),
                 .product(name: "Picture CPU", package: "picture"),
                 .product(name: "Picture Drawing", package: "picture"),
-                .product(name: "Picture Metal", package: "picture", condition: .when(platforms: [.macOS, .iOS, .tvOS, .visionOS])),
+                .product(name: "Picture Metal", package: "picture", condition: .when(platforms: [.macOS, .iOS, .tvOS, .visionOS], traits: ["Metal"])),
                 .product(name: "Picture PNG", package: "picture"),
                 .product(name: "Timeline", package: "timeline"),
                 .product(name: "Picture Store", package: "picture"),
                 .product(name: "File Cache", package: "file-cache"),
                 .product(name: "File System", package: "file-system"),
-                .product(name: "Thread", package: "thread"),
+                .product(name: "Thread", package: "thread", condition: .when(traits: ["Metal"])),
                 .product(name: "Test Apple", package: "test"),
                 .product(name: "IETF RFC 1951", package: "ietf-rfc-1951"),
             ]
