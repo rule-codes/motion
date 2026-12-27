@@ -26,7 +26,7 @@ extension Motion.Render {
                     } else {
                         resized.append(frame)
                     }
-                    frame += Cardinal.one
+                    frame = frame.successor.saturating()
 
                 case (.some, nil), (nil, .some):
                     unmatched = unmatched.add.saturating(.one)

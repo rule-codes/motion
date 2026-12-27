@@ -152,7 +152,7 @@
                             try await receiver.append(buffer, at: at)
                         }
                     }
-                    index += Cardinal.one
+                    index = index.successor.saturating()
                 }
                 await receiver.finish()
                 writer.endSession(atSourceTime: try end(of: count))
@@ -275,7 +275,7 @@
                     guard let buffer = try await Wait.sample("the next frame of \(name)", of: samples, failing: Error.reader, stop: stop) else { break }
                     guard let raster = buffer.withUnsafeSampleBuffer({ sample in sample.imageBuffer.flatMap(Self.raster) }) else { continue }
                     await each(frame, raster)
-                    frame += Cardinal.one
+                    frame = frame.successor.saturating()
                 }
                 guard reader.status == .completed else { throw Error.reader(reader.error?.localizedDescription ?? "not read to the end") }
                 return Cardinal(frame)

@@ -107,7 +107,7 @@
             await Motion.Hosting.Window.turn()
             defer { Motion.Hosting.Window.done() }
             let frame = position
-            let next = frame + Cardinal.one
+            let next = frame.successor.saturating()
             do throws(Clock.Interposed.Error) {
                 try clock.advance(to: Integer(Int(clamping: Cardinal(next))), at: rate, from: origin)
             } catch {

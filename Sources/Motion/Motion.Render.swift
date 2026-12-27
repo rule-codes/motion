@@ -26,7 +26,7 @@ extension Motion.Render {
         var frame = Ordinal.zero
         while frame < Ordinal(count) {
             if let verdict = differing(frame, render: render) { return verdict }
-            frame += Cardinal.one
+            frame = frame.successor.saturating()
         }
         return .deterministic
     }

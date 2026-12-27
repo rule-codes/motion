@@ -106,7 +106,7 @@
                     let since = Int(((uptime - (first ?? uptime)) * 1_000_000).rounded())
                     let digest = raster.bytes.reduce(14_695_981_039_346_656_037 as UInt64) { ($0 ^ UInt64($1)) &* 1_099_511_628_211 }
                     line("frame", "\(frame) \(bar) \(slide) \(since) \(digest)")
-                    frame += Cardinal.one
+                    frame = frame.successor.saturating()
                 }
                 line("position", live.position)
                 live.close()
