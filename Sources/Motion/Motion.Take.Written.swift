@@ -55,13 +55,12 @@ extension Motion.Take.Written {
         guard !overflow, pixels <= UInt(Int.max / 4) else { throw .index }
         let entries = try (0..<Int(count)).map { (place: Int) throws(Motion.Take.Error) -> Entry in
             let at = 8 + place * entry
-            let entry = Entry(
-                offset: number(index, at: at),
-                length: number(index, at: at + 8),
-                digest: NIST.FIPS.`180`.Digest(bytes: Array(index[(at + 16)..<(at + 48)]))
-            )
-            guard entry.offset >= UInt64(Self.head), entry.length <= start, entry.offset <= start - entry.length else { throw .index }
-            return entry
+            let offset = number(index, at: at)
+            let length = number(index, at: at + 8)
+            guard offset >= UInt64(Self.head), length <= start, offset <= start - length,
+                let digest = NIST.FIPS.`180`.Digest(bytes: Array(index[(at + 16)..<(at + 48)]))
+            else { throw .index }
+            return Entry(offset: offset, length: length, digest: digest)
         }
         return take(entries, rate: rate, width: Cardinal(width), height: Cardinal(height), reading: read)
     }
