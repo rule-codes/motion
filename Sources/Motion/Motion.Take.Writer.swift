@@ -49,7 +49,7 @@ extension Motion.Take.Writer {
 
     public func tail() -> [Byte] {
         var index: [Byte] = []
-        index.reserveCapacity(8 &+ entries.count &* Motion.Take.Written.entry)
+        index.reserveCapacity(8 &+ entries.count &* 48)
         UInt64(entries.count).bytes(into: &index, endianness: .little)
         for entry in entries {
             entry.offset.bytes(into: &index, endianness: .little)

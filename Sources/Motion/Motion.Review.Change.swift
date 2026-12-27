@@ -24,11 +24,12 @@ extension Motion.Review.Change {
             let blue = abs(Int(a.blue) - Int(b.blue))
             return Double(red + green + blue) / (3 * 255)
         }
-        guard let tiles, let largest = tiles.pixels.enumerated().max(by: { $0.element < $1.element }), tiles.width != .zero else {
+        let across = tiles.map { UInt($0.width) } ?? 0
+        guard let tiles, let largest = tiles.pixels.enumerated().max(by: { $0.element < $1.element }), across != 0 else {
             self.init(amount: 0)
             return
         }
-        let (row, column) = largest.offset.magnitude.quotientAndRemainder(dividingBy: UInt(tiles.width))
+        let (row, column) = largest.offset.magnitude.quotientAndRemainder(dividingBy: across)
         self.init(amount: largest.element, column: Ordinal(column), row: Ordinal(row))
     }
 }

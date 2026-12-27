@@ -17,7 +17,6 @@ extension Motion.Take.Written {
     public static let version: UInt32 = 1
 
     static let head = 44
-    static let entry = 48
     static let foot = 48
 }
 
@@ -43,8 +42,8 @@ extension Motion.Take.Written {
         hasher.update(head)
         hasher.update(index)
         guard foot.dropFirst(8).prefix(32).elementsEqual(hasher.finalize().bytes) else { throw .index }
-        let entries = try stride(from: 8, to: index.count, by: entry).map { (place: Int) throws(Motion.Take.Error) -> Entry in
-            let entry = index.dropFirst(place)
+        let entries = try stride(from: 8, to: index.count, by: 48).map { (place: Int) throws(Motion.Take.Error) -> Entry in
+            let entry = index.dropFirst(Swift.max(place, 0))
             guard let offset = number(entry, at: 0), offset >= UInt64(clamping: Self.head),
                 let length = number(entry, at: 8), case (let last, false) = offset.addingReportingOverflow(length), last <= start,
                 let length = Int(exactly: length),
@@ -115,10 +114,7 @@ extension Motion.Take.Written {
     }
 
     static func compressed(_ raster: Raster<Pixel.BGRA>) -> [Byte] {
-        let bytes = raster.pixels.withUnsafeBytes { source in
-            unsafe source.withMemoryRebound(to: Byte.self) { bytes in unsafe [Byte](bytes) }
-        }
-        return IETF.RFC.`1951`.compress(bytes, level: .fast)
+        IETF.RFC.`1951`.compress(raster.pixels.withUnsafeBytes { unsafe [Byte](bitPatterns: $0) }, level: .fast)
     }
 
     static func exactly(

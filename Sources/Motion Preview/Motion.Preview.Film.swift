@@ -75,7 +75,7 @@
             let shown = marks.filter { $0.first < frames }
             return shown.enumerated().compactMap { index, mark in
                 let start = mark.first
-                let end = shown.dropFirst(index &+ 1).first?.first ?? Ordinal(frames)
+                let end = shown.dropFirst(Swift.max(index &+ 1, 0)).first?.first ?? Ordinal(frames)
                 guard end > start else { return nil }
                 return Cell(mark: mark, x: share(start, of: width), width: share(end, of: width) - share(start, of: width))
             }

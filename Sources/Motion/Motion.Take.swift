@@ -45,7 +45,7 @@ extension Motion.Take {
     }
 
     public func frame(at instant: Rational, outside: Edge = .empty) -> Frame? {
-        position(at: instant, outside: outside).flatMap { frames.dropFirst(Int(clamping: Cardinal($0))).first }
+        position(at: instant, outside: outside).flatMap { frames.dropFirst(Swift.max(Int(bitPattern: $0), 0)).first }
     }
 }
 
@@ -61,7 +61,7 @@ extension Motion.Take {
 
     public init(written bytes: [Byte]) throws(Error) {
         self = try Written.take(length: UInt64(bytes.count)) { (offset: UInt64, count: Int) throws(Error) -> [Byte] in
-            Array(bytes.dropFirst(Int(clamping: offset)).prefix(count))
+            Array(bytes.dropFirst(Swift.max(Int(clamping: offset), 0)).prefix(Swift.max(count, 0)))
         }
     }
 
