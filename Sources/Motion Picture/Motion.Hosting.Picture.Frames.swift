@@ -81,9 +81,8 @@
             let frames = self
             let run = await recent.run()
             let limit = Int(clamping: workers.add.saturating(workers))
-            let made: Result<[(place: Int, frame: Frame)], Self.Error> = await withTaskGroup(of: Result<[(place: Int, frame: Frame)], Self.Error>.self) { group in
-                var all: [(place: Int, frame: Frame)] = []
-                all.reserveCapacity(positions.count)
+            let made: Result<[Frame?], Self.Error> = await withTaskGroup(of: Result<[(place: Int, frame: Frame)], Self.Error>.self) { group in
+                var all = [Frame?](repeating: nil, count: positions.count)
                 var started = 0
                 func start() {
                     let place = started
@@ -95,7 +94,7 @@
                 while let result = await group.next() {
                     switch result {
                     case .success(let made):
-                        all += made
+                        for (place, frame) in made where place >= 0 && place < all.count { all[place] = frame }
                         start()
 
                     case .failure(let error):
@@ -105,7 +104,7 @@
                 }
                 return .success(all)
             }
-            return try made.get().sorted { $0.place < $1.place }.map(\.frame)
+            return try made.get().compactMap { $0 }
         }
 
         func made(at position: Ordinal) async throws(Error) -> Picture::Picture {
