@@ -27,7 +27,7 @@
                 make: { position, raster in
                     let small = (columns[position] ?? []).map { across in
                         let size = drawing.tile(columns: across)
-                        return (across, Motion.Hosting.Picture.Frames.shrunk(raster, width: size.width, height: size.height))
+                        return (across, Motion.Hosting.Picture.Frames.shrunk(raster, width: size.width, height: size.height) ?? .empty)
                     }
                     return Self(
                         small: Dictionary(uniqueKeysWithValues: small),

@@ -153,11 +153,11 @@
             let positions: [Ordinal] = [0, 2, 4, 6, 8]
             let sheet = try await Self.frames(workers: 3).sheet(positions, columns: 3, gap: 2, fill: .white)
             let tiles = try positions.map { position in
-                var raster = Raster<Picture.Pixel>(width: Self.width, height: Self.height, repeating: Self.paper.pixel)
+                var raster = try Raster<Picture.Pixel>(width: Self.width, height: Self.height, repeating: Self.paper.pixel)
                 try Picture.Renderer.cpu.render(Self.picture(position), into: &raster)
                 return raster.resampled(width: 16, height: 10, .box) { (from: Picture.Pixel, to: Picture.Pixel, parameter: Float) in
                     from.interpolated(to: to, at: parameter)
-                }
+                } ?? .empty
             }
             #expect(try sheet == Raster(tiling: tiles, columns: 3, gap: 2, fill: Picture.Color.white.pixel))
             #expect(sheet.width == Cardinal(52))
@@ -250,7 +250,7 @@
             let encoding = Picture.Drawing(
                 make: { input throws(Typesetting.Error) in try await cpu.make(input.making) },
                 draw: { input throws(Picture.Renderer.Error) in
-                    let ground = Raster(width: input.width, height: input.height, repeating: input.background)
+                    let ground = try Raster(width: input.width, height: input.height, over: input.background)
                     return Picture.Drawing.Frame(pixels: .encoded(try Picture.Renderer.cpu.encoded(input.picture, over: ground)))
                 }
             )

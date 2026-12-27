@@ -55,12 +55,17 @@
         func tile(_ pair: Pair, renderer: Picture::Picture.Renderer?) throws(Error) -> Raster<Picture::Picture.Pixel> {
             let frames: Raster<Picture::Picture.Pixel>
             do throws(Raster<Picture::Picture.Pixel>.Error) {
-                frames = try Raster(tiling: [frame(pair.reference), frame(pair.other)], columns: 2, gap: gap, fill: fill.pixel)
+                frames = try Raster(tiling: [try frame(pair.reference), try frame(pair.other)], columns: 2, gap: gap, fill: fill.pixel)
             } catch {
                 throw .sheet(error)
             }
             guard let label else { return frames }
-            var row = Raster<Picture::Picture.Pixel>(width: frames.width, height: label.height, repeating: fill.pixel)
+            var row: Raster<Picture::Picture.Pixel>
+            do throws(Raster<Picture::Picture.Pixel>.Error) {
+                row = try Raster(width: frames.width, height: label.height, repeating: fill.pixel)
+            } catch {
+                throw .sheet(error)
+            }
             let written = try label.picture(of: pair.time)
             do throws(Picture::Picture.Renderer.Error) {
                 try (renderer ?? Motion.Hosting.Picture.kept).render(written, into: &row)
@@ -74,10 +79,11 @@
             }
         }
 
-        func frame(_ raster: Raster<Pixel::Pixel.BGRA>?) -> Raster<Picture::Picture.Pixel> {
-            guard let raster else { return Raster(width: width, height: height, repeating: fill.pixel) }
-            let linear = raster.map { pixel in Picture::Picture.Pixel(pixel) }
-            return Motion.Hosting.Picture.Frames.shrunk(linear, width: width, height: height)
+        func frame(_ raster: Raster<Pixel::Pixel.BGRA>?) throws(Raster<Picture::Picture.Pixel>.Error) -> Raster<Picture::Picture.Pixel> {
+            let shrunk = raster.flatMap { raster in
+                Motion.Hosting.Picture.Frames.shrunk(raster.map { pixel in Picture::Picture.Pixel(pixel) }, width: width, height: height)
+            }
+            return if let shrunk { shrunk } else { try Raster(width: width, height: height, repeating: fill.pixel) }
         }
     }
 

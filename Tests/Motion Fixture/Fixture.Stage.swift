@@ -101,8 +101,8 @@
                         uptime = CACurrentMediaTime()
                     }
                     first = first ?? uptime
-                    let bar = raster.row(10).count { $0.red < 128 }
-                    let slide = raster.row(30).firstIndex { $0.red < 128 }.map { $0 - raster.row(30).startIndex } ?? -1
+                    let bar = raster.row(10)?.count { $0.red < 128 } ?? 0
+                    let slide = raster.row(30).flatMap { row in row.firstIndex { $0.red < 128 }.map { $0 - row.startIndex } } ?? -1
                     let since = Int(((uptime - (first ?? uptime)) * 1_000_000).rounded())
                     let digest = raster.bytes.reduce(14_695_981_039_346_656_037 as UInt64) { ($0 ^ UInt64($1)) &* 1_099_511_628_211 }
                     line("frame", "\(frame) \(bar) \(slide) \(since) \(digest)")

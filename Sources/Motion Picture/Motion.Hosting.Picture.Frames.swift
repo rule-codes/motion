@@ -218,7 +218,7 @@
         ) async throws(Error) -> Raster<Picture::Picture.Pixel> {
             let across = Swift.max(columns, 1)
             let (small, short) = tile(columns: across)
-            let tiles = try await drawn(positions, as: .working("tile \(small)x\(short) box") { raster in Self.shrunk(raster, width: small, height: short) })
+            let tiles = try await drawn(positions, as: .working("tile \(small)x\(short) box") { raster in Self.shrunk(raster, width: small, height: short) ?? .empty })
             do throws(Raster<Picture::Picture.Pixel>.Error) {
                 return try Raster(tiling: tiles, columns: across, gap: gap, fill: fill.pixel)
             } catch {
@@ -231,7 +231,7 @@
             return (Cardinal(UInt(Int(clamping: width) / across)), Cardinal(UInt(Int(clamping: height) / across)))
         }
 
-        public static func shrunk(_ raster: Raster<Picture::Picture.Pixel>, width: Cardinal, height: Cardinal) -> Raster<Picture::Picture.Pixel> {
+        public static func shrunk(_ raster: Raster<Picture::Picture.Pixel>, width: Cardinal, height: Cardinal) -> Raster<Picture::Picture.Pixel>? {
             raster.resampled(width: width, height: height, .box) { (from: Picture::Picture.Pixel, to: Picture::Picture.Pixel, parameter: Float) in
                 from.interpolated(to: to, at: parameter)
             }

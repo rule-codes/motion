@@ -7,7 +7,7 @@ import Testing
         Raster(width: 96, height: 96) { x, y in
             let value = spot != nil && x < 48 && y < 48 ? spot! : level
             return Pixel.BGRA(blue: value, green: value, red: value, alpha: 255)!
-        }
+        } ?? .empty
     }
 
     @Test func `a change is measured in the tile that changed most, so a small part counts`() {

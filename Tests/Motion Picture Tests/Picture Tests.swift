@@ -65,7 +65,7 @@
 
         @Test func `a frame placed with a corner at infinity draws nothing, and one placed in the plane is drawn`() throws {
             let white = try #require(Pixel.BGRA(blue: 255, green: 255, red: 255, alpha: 255))
-            let frame = Motion.Take.Frame(Raster<Pixel.BGRA>(width: 4, height: 2, repeating: white))
+            let frame = try Motion.Take.Frame(Raster<Pixel.BGRA>(width: 4, height: 2, repeating: white))
             let horizon = Matrix<3, 3, Double>(rows: [[1, 0, 0], [0, 1, 0], [-0.25, 0, 1]])
             #expect(Picture(frame, placement: horizon) == .empty)
             #expect(Picture(frame, placement: Matrix<3, 3, Double>.identity) != .empty)

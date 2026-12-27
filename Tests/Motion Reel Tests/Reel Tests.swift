@@ -145,7 +145,7 @@
             let chosen = try await layered.hosting(["b"], workers: 2).rasters([0, 1, 2, 3, 4])
             let whole = try await layered.hosting(workers: 2).rasters([3, 4, 5, 6, 7])
             #expect(chosen == whole)
-            let background = Raster(width: Self.width, height: Self.height, repeating: Pixel.BGRA(Picture.Color(gray: 0.5).pixel))
+            let background = try Raster(width: Self.width, height: Self.height, repeating: Pixel.BGRA(Picture.Color(gray: 0.5).pixel))
             #expect(try await layered.hosting(["b"], workers: 1).rasters([5]) == [background])
         }
 
@@ -184,9 +184,9 @@
             let draft = full.scaled(by: 0.5)
             #expect(draft.format.width == 48 && draft.format.height == 32 && draft.scale == 0.5)
             let large = try await full.hosting(workers: 1).drawn(full.positions()) { _, raster in
-                raster.resampled(width: 48, height: 32, .box) { (from: Picture.Pixel, to: Picture.Pixel, parameter: Float) in
+                (raster.resampled(width: 48, height: 32, .box) { (from: Picture.Pixel, to: Picture.Pixel, parameter: Float) in
                     from.interpolated(to: to, at: parameter)
-                }.map { Pixel.BGRA($0) }
+                } ?? .empty).map { Pixel.BGRA($0) }
             }
             let small = try await draft.hosting(workers: 1).rasters(draft.positions())
             for (made, drawn) in zip(large, small) {

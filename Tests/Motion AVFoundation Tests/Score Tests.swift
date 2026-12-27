@@ -180,7 +180,7 @@
                 let reduced = try await Motion.Decoding(small.file).frames(positions: [0, 2])
                 for (source, frame) in zip(sources, reduced) {
                     let measured = [Raster<Pixel.BGRA>.Filter.nearest, .box, .triangle].map { filter in
-                        let reference = source.resampled(width: 960, height: 540, filter) { (p: Pixel.BGRA, q: Pixel.BGRA, t: Float) in Self.mix(p, q, t) }
+                        let reference = source.resampled(width: 960, height: 540, filter) { (p: Pixel.BGRA, q: Pixel.BGRA, t: Float) in Self.mix(p, q, t) } ?? .empty
                         return (whole: frame.psnr(against: reference) ?? 0, edges: Self.edges(frame, reference, ring: 2))
                     }
                     let (nearest, box, triangle) = (measured[0], measured[1], measured[2])

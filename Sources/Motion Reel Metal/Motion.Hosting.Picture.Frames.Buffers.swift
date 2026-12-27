@@ -134,9 +134,9 @@
                     await keep(buffer, as: form, for: key, in: store)
                 }
             } else {
-                let blank = Raster<Picture.Pixel>(width: frames.width, height: frames.height, repeating: frames.background.pixel)
                 let raster: Raster<Pixel.BGRA>
                 do throws(Picture.Renderer.Error) {
+                    let blank = try Raster<Picture.Pixel>(width: frames.width, height: frames.height, over: frames.background.pixel)
                     raster = try await context.encoded(picture, over: blank)
                 } catch {
                     return .failure(.renderer(error, at: position))

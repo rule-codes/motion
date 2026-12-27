@@ -38,7 +38,7 @@
                         continue
                     }
                     let read = try Self.raster(frame, width: width, height: height)
-                    let blank = Raster<Picture.Pixel>(width: frames.width, height: frames.height, repeating: frames.background.pixel)
+                    let blank = try Raster<Picture.Pixel>(width: frames.width, height: frames.height, repeating: frames.background.pixel)
                     let encoded = try await context.encoded(try frames.picture(position, Picture.Kept()), over: blank)
                     let differences = zip(read.pixels, encoded.pixels).map { a, b in
                         [Int(a.red) - Int(b.red), Int(a.green) - Int(b.green), Int(a.blue) - Int(b.blue), Int(a.alpha) - Int(b.alpha)].map(abs).max() ?? 0

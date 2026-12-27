@@ -31,7 +31,7 @@ import Testing
         let memory = Memory()
         let resizing = Motion.Render.check(first: 3) { _ in
             memory.count += 1
-            return memory.count == 1 ? shades[0] : Raster<Pixel.BGRA>(width: 0, height: 0, repeating: shades[0].pixels[0])
+            return memory.count == 1 ? shades[0] : .empty
         }
         #expect(resizing == .resized(frame: 0))
     }
@@ -59,7 +59,7 @@ import Testing
 
     @Test func `two renders compare frame by frame: the same pictures, the lowest PSNR and where, sizes that changed, frames left over`() throws {
         let shades = try Self.shades()
-        let wide = Raster<Pixel.BGRA>(width: 2, height: 1, repeating: shades[0].pixels[0])
+        let wide = try Raster<Pixel.BGRA>(width: 2, height: 1, repeating: shades[0].pixels[0])
         let same = Motion.Render.Comparison(shades[0...3], shades[0...3])
         #expect(same.frames == 4 && same.identical == 4 && same.lowest == nil && same.resized.isEmpty && same.unmatched == 0)
         let comparison = Motion.Render.Comparison([shades[0], shades[1], shades[2], wide, shades[4], shades[5]], [shades[0], shades[2], shades[9], shades[3], shades[5]])

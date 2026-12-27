@@ -24,17 +24,17 @@
         @Test func `a label writes the instant in seconds with two decimals above its pair, in the font given`() throws {
             let font = Tests.boxes
             let pixel = try #require(Pixel.BGRA(blue: 0, green: 0, red: 0, alpha: 255))
-            let black = Raster(width: 64, height: 36, repeating: pixel)
+            let black = try Raster(width: 64, height: 36, repeating: pixel)
             let layout = Motion.Pairs(width: 64, height: 36, label: Motion.Pairs.Label(font: font, size: 16))
             let sheet = try layout.sheet([Motion.Pairs.Pair(time: 0, reference: black, other: black)])
             #expect(sheet.width == 136 && sheet.height == 56)
-            let row = (0..<20).flatMap { y in (0..<136).map { x in sheet[x: Ordinal(UInt(x)), y: Ordinal(UInt(y))] } }
+            let row = (0..<20).flatMap { y in (0..<136).compactMap { x in sheet[x: Ordinal(UInt(x)), y: Ordinal(UInt(y))] } }
             #expect(row.contains { Picture.Color($0).red > 0.5 })
         }
 
         @Test func `a sheet of two rasters to a pair sets them side by side, two pairs to a row, and fills what is missing`() throws {
-            let red = Raster(width: 64, height: 36, repeating: try #require(Pixel.BGRA(blue: 0, green: 0, red: 220, alpha: 255)))
-            let blue = Raster(width: 64, height: 36, repeating: try #require(Pixel.BGRA(blue: 220, green: 0, red: 0, alpha: 255)))
+            let red = try Raster(width: 64, height: 36, repeating: try #require(Pixel.BGRA(blue: 0, green: 0, red: 220, alpha: 255)))
+            let blue = try Raster(width: 64, height: 36, repeating: try #require(Pixel.BGRA(blue: 220, green: 0, red: 0, alpha: 255)))
             let tenth = try Rational(numerator: 1, denominator: 10)
             let pairs = [
                 Motion.Pairs.Pair(time: 0, reference: red, other: blue),
@@ -46,7 +46,7 @@
             #expect(sheet.width == 140 && sheet.height == 40)
             let tiles: [(x: UInt, y: UInt, red: Float, blue: Float)] = [(16, 9, 220, 0), (52, 9, 0, 220), (88, 9, 220, 0), (124, 9, 0, 220), (16, 31, 220, 0)]
             for tile in tiles {
-                let color = Picture.Color(sheet[x: Ordinal(tile.x), y: Ordinal(tile.y)])
+                let color = Picture.Color(try #require(sheet[x: Ordinal(tile.x), y: Ordinal(tile.y)]))
                 #expect(abs(color.red * 255 - tile.red) < 12 && abs(color.blue * 255 - tile.blue) < 12, "tile at \(tile.x), \(tile.y)")
             }
             let gray = Picture.Color(gray: 0.12)
@@ -58,7 +58,7 @@
 
         @Test func `a taken frame read back from its drawing is the frame, and one cut short is refused`() throws {
             let pixel = try #require(Pixel.BGRA(blue: 10, green: 20, red: 30, alpha: 255))
-            let frame = Motion.Take.Frame(Raster(width: 3, height: 2, repeating: pixel))
+            let frame = try Motion.Take.Frame(Raster(width: 3, height: 2, repeating: pixel))
             var writer = Picture.Coder.Writer()
             try frame.write(into: &writer)
             var reader = Picture.Coder.Reader(writer.bytes[...])
@@ -71,7 +71,7 @@
             static func movie(blue: UInt8, green: UInt8, red: UInt8, frames: Cardinal) async throws -> URL {
                 let url = Scratch.url(".mp4")
                 let pixel = try #require(Pixel.BGRA(blue: blue, green: green, red: red, alpha: 255))
-                let raster = Raster(width: 64, height: 36, repeating: pixel)
+                let raster = try Raster(width: 64, height: 36, repeating: pixel)
                 try await Motion.Encoding(Motion.Format(width: 64, height: 36, rate: .thirty)).write(frames: frames, to: url.file) { _ in raster }
                 return url
             }
@@ -99,7 +99,7 @@
                 let gray = Picture.Color(gray: 0.12)
                 let tiles: [(x: UInt, y: UInt, red: Float, blue: Float)] = [(16, 9, 220, 0), (52, 9, 0, 220), (88, 9, 220, 0), (124, 9, 0, 220), (16, 31, 220, 0)]
                 for tile in tiles {
-                    #expect(Self.near(sheet[x: Ordinal(tile.x), y: Ordinal(tile.y)], red: tile.red, green: 0, blue: tile.blue), "tile at \(tile.x), \(tile.y)")
+                    #expect(try Self.near(#require(sheet[x: Ordinal(tile.x), y: Ordinal(tile.y)]), red: tile.red, green: 0, blue: tile.blue), "tile at \(tile.x), \(tile.y)")
                 }
                 #expect(sheet[x: 52, y: 31] == gray.pixel)
                 #expect(sheet[x: 34, y: 9] == gray.pixel)

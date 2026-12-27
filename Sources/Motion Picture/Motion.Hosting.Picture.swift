@@ -18,7 +18,7 @@
             over background: Picture::Picture.Color = .black,
             renderer: Picture::Picture.Renderer? = nil
         ) throws(Picture::Picture.Renderer.Error) -> Raster<Pixel::Pixel.BGRA> {
-            var drawn = Raster<Picture::Picture.Pixel>(width: width, height: height, repeating: background.pixel)
+            var drawn = try Raster<Picture::Picture.Pixel>(width: width, height: height, over: background.pixel)
             try (renderer ?? kept).render(picture, into: &drawn)
             return drawn.map { pixel in Pixel::Pixel.BGRA(pixel) }
         }

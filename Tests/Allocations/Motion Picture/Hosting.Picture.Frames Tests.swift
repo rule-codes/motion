@@ -8,7 +8,7 @@
     extension Allocations {
         static let framesPicture = Motion.Hosting.Picture.Frames(width: 8, height: 6, workers: 1) { _ in Self.pictureDrawn }
         static let framesKeeping = Motion.Hosting.Picture.Frames(width: 8, height: 6, workers: 1, keeping: { _, _ in Self.pictureDrawn })
-        static let framesWorking = Raster<Picture.Pixel>(width: 8, height: 6, repeating: Picture.Color.white.pixel)
+        static let framesWorking = Raster<Picture.Pixel>(width: 8, height: 6) { _, _ in Picture.Color.white.pixel } ?? .empty
         static let framesWorkingBytes = Motion.Hosting.Picture.Frames.working(framesWorking)
         static let framesPositions: [Ordinal] = [0, 1]
 
