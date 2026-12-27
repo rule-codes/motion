@@ -33,13 +33,13 @@
         public func frame(at position: Ordinal) async throws(Motion.Hosting.Picture.Frames.Error) -> Frame? {
             guard let place = Int(exactly: position) else { return nil }
             if let kept = kept(at: place) { return kept }
-            let span = span(from: place)
-            guard !span.isEmpty else { return nil }
+            let positions = positions(from: place)
+            guard !positions.isEmpty else { return nil }
             let drawn =
                 if let drawing = claim(place) {
                     await drawing.value
                 } else {
-                    await Self.stretch(span, frames, form, recent)
+                    await Self.stretch(positions, frames, form, recent)
                 }
             let stretch = try drawn.get()
             keep(stretch, from: place)
@@ -48,7 +48,7 @@
 
         func kept(at place: Int) -> Frame? {
             let offset = place &- first
-            guard held.indices.contains(offset) else { return nil }
+            guard offset >= 0, offset < held.count else { return nil }
             return held[offset]
         }
 
@@ -63,27 +63,26 @@
             first = place
             held = stretch
             let next = place &+ stretch.count
-            let span = span(from: next)
-            guard !span.isEmpty, coming?.first != next else { return }
+            let positions = positions(from: next)
+            guard !positions.isEmpty, coming?.first != next else { return }
             coming?.drawing.cancel()
             let (frames, form, recent) = (frames, form, recent)
-            coming = (next, Task { await Self.stretch(span, frames, form, recent) })
+            coming = (next, Task { await Self.stretch(positions, frames, form, recent) })
         }
 
-        func span(from place: Int) -> Range<Int> {
+        func positions(from place: Int) -> [Ordinal] {
             let (last, far) = place.addingReportingOverflow(Int(clamping: ahead))
             let end = Int(clamping: count)
-            return place..<Swift.max(far ? end : Swift.min(last, end), place)
+            return stride(from: place, to: far ? end : Swift.min(last, end), by: 1).map { Ordinal($0.magnitude) }
         }
 
         @concurrent
         static func stretch(
-            _ span: Range<Int>,
+            _ positions: [Ordinal],
             _ frames: Motion.Hosting.Picture.Frames,
             _ form: Motion.Hosting.Picture.Frames.Form<Frame>,
             _ recent: Motion.Hosting.Picture.Frames.Recent
         ) async -> Result<[Frame], Motion.Hosting.Picture.Frames.Error> {
-            let positions = span.map { Ordinal($0.magnitude) }
             do throws(Motion.Hosting.Picture.Frames.Error) {
                 return .success(try await frames.drawn(positions, as: form, recent: recent))
             } catch {

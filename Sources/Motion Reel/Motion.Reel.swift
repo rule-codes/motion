@@ -90,7 +90,7 @@
                 for part in parts {
                     let end = start.add.saturating(part.frames)
                     if part.key == key {
-                        for position in UInt(start)..<Swift.max(UInt(start), UInt(end)) { positions.append(Ordinal(position)) }
+                        positions += stride(from: UInt(start), to: UInt(end), by: 1).map { Ordinal($0) }
                     }
                     start = end
                 }
@@ -112,7 +112,7 @@
             let first = Swift.max(format.rate.started(before: span.lowerBound - format.rate.period * .half), .zero)
             let end = Swift.min(format.rate.started(before: span.upperBound - format.rate.period * .half), Integer(UInt(length)))
             guard let low = first.exactly(UInt.self), let high = end.exactly(UInt.self) else { return [] }
-            return (low..<Swift.max(low, high)).map { Ordinal($0) }
+            return stride(from: low, to: high, by: 1).map { Ordinal($0) }
         }
 
         public func positions(ofLayer key: Key) -> [Ordinal] {

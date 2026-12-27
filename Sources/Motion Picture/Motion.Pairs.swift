@@ -26,12 +26,19 @@
     extension Motion.Pairs {
         public static func instants(every step: Rational, before end: Rational, count: Cardinal) -> [[Rational]] {
             guard end > .zero else { return [] }
-            let all: [Rational] =
-                step > .zero
-                ? Swift.Array(Swift.sequence(first: Rational.zero) { $0 + step }.prefix { $0 < end })
-                : [.zero]
             let size = Swift.max(Int(clamping: count), 1)
-            return Swift.stride(from: 0, to: all.count, by: size).map { Swift.Array(all[$0..<Swift.min($0 + size, all.count)]) }
+            var sheets: [[Rational]] = []
+            var sheet: [Rational] = [.zero]
+            var instant = step
+            while step > .zero, instant < end {
+                if sheet.count == size {
+                    sheets.append(sheet)
+                    sheet = []
+                }
+                sheet.append(instant)
+                instant += step
+            }
+            return sheets + [sheet]
         }
 
         public func sheet(_ pairs: [Pair], renderer: Picture::Picture.Renderer? = nil) throws(Error) -> Raster<Picture::Picture.Pixel> {

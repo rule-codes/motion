@@ -81,8 +81,9 @@
             let frames = self
             let run = await recent.run()
             let limit = Int(clamping: workers.add.saturating(workers))
-            let made: Result<[Frame?], Self.Error> = await withTaskGroup(of: Result<[(place: Int, frame: Frame)], Self.Error>.self) { group in
-                var all = [Frame?](repeating: nil, count: positions.count)
+            let made: Result<[(place: Int, frame: Frame)], Self.Error> = await withTaskGroup(of: Result<[(place: Int, frame: Frame)], Self.Error>.self) { group in
+                var all: [(place: Int, frame: Frame)] = []
+                all.reserveCapacity(positions.count)
                 var started = 0
                 func start() {
                     let place = started
@@ -90,11 +91,11 @@
                     started &+= 1
                     group.addTask { await frames.one(at: place, of: position, as: form, recent: recent, run: run) }
                 }
-                for _ in positions.prefix(limit) { start() }
+                for _ in positions.prefix(Swift.max(limit, 0)) { start() }
                 while let result = await group.next() {
                     switch result {
                     case .success(let made):
-                        for (place, frame) in made where all.indices.contains(place) { all[place] = frame }
+                        all += made
                         start()
 
                     case .failure(let error):
@@ -104,7 +105,7 @@
                 }
                 return .success(all)
             }
-            return try made.get().compactMap { $0 }
+            return try made.get().sorted { $0.place < $1.place }.map(\.frame)
         }
 
         func made(at position: Ordinal) async throws(Error) -> Picture::Picture {
@@ -176,16 +177,14 @@
             guard let store, let name = form.name else { return nil }
             let frames = self
             let ground = background.pixel
-            let keys: [Result<File.Cache.Key?, Self.Error>] = await withTaskGroup(of: (Int, Result<File.Cache.Key?, Self.Error>).self) { group in
+            let keys = await withTaskGroup(of: (Int, Result<File.Cache.Key?, Self.Error>).self) { group in
                 for (place, position) in positions.enumerated() {
                     group.addTask { (place, await frames.key(at: position, store, over: ground, form: name(position))) }
                 }
-                return await group.reduce(into: [Result<File.Cache.Key?, Self.Error>](repeating: .success(nil), count: positions.count)) { keys, made in
-                    if keys.indices.contains(made.0) { keys[made.0] = made.1 }
-                }
+                return await group.reduce(into: []) { $0.append($1) }.sorted { $0.0 < $1.0 }
             }
             var hasher = NIST.FIPS.`180`.SHA256.Hasher()
-            for key in keys {
+            for (_, key) in keys {
                 guard let key = try key.get() else { return nil }
                 hasher.update([Byte](utf8: key.hex))
             }

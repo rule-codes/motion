@@ -156,10 +156,10 @@
         }
 
         static func movie(_ bytes: [Byte]) -> Raster<Pixel::Pixel.BGRA>? {
-            guard bytes.count >= 16 else { return nil }
             let (width, height) = (Cardinal(UInt(clamping: number(bytes, at: 0))), Cardinal(UInt(clamping: number(bytes, at: 8))))
+            let pixels = bytes.dropFirst(16)
             do throws(Pixel::Pixel.BGRA.Error) {
-                return try unsafe Raster(width: width, height: height, bytes: bytes.span.bytes.extracting(droppingFirst: 16))
+                return try unsafe Raster(width: width, height: height, bytes: pixels.span.bytes)
             } catch {
                 return nil
             }
