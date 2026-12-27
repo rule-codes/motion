@@ -52,7 +52,9 @@
         @Test
         func `Motion.Reel.frames is counted`() {
             // CEILING: the parts are summed through unspecialized generic code of the reel.
-            Self.record("Motion.Reel.frames", expected: 2) { Benchmark.consume(Self.reel.frames) }
+            Self.record("Motion.Reel.frames", expected: 2) {
+                do { Benchmark.consume(try Self.reel.frames) } catch {}
+            }
         }
 
         @Test

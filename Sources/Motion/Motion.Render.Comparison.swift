@@ -18,9 +18,9 @@ extension Motion.Render {
             while true {
                 switch (mine.next(), theirs.next()) {
                 case (let one?, let other?):
-                    frames += Cardinal.one
+                    frames = frames.add.saturating(.one)
                     if one == other {
-                        identical += Cardinal.one
+                        identical = identical.add.saturating(.one)
                     } else if let psnr = one.psnr(against: other) {
                         if psnr < lowest?.psnr.underlying ?? .infinity { lowest = Lowest(frame: frame, psnr: Level.Power.amount(psnr)) }
                     } else {
@@ -29,7 +29,7 @@ extension Motion.Render {
                     frame += Cardinal.one
 
                 case (.some, nil), (nil, .some):
-                    unmatched += Cardinal.one
+                    unmatched = unmatched.add.saturating(.one)
 
                 case (nil, nil):
                     return

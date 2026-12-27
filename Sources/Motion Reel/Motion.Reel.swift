@@ -73,7 +73,15 @@
         }
 
         public var frames: Cardinal {
-            parts.reduce(Cardinal.zero) { $0 + $1.frames }
+            get throws(Cardinal.Error) {
+                var frames = Cardinal.zero
+                for part in parts { frames = try frames.add.exact(part.frames) }
+                return frames
+            }
+        }
+
+        var length: Int {
+            Int(clamping: parts.reduce(Cardinal.zero) { $0.add.saturating($1.frames) })
         }
 
         public func place(of position: Ordinal) -> Place? {
@@ -85,7 +93,7 @@
         }
 
         public func positions(of keys: [Key]? = nil) -> [Ordinal] {
-            guard let keys else { return (0..<Int(clamping: frames)).map { Ordinal(UInt($0)) } }
+            guard let keys else { return (0..<length).map { Ordinal(UInt($0)) } }
             var positions: [Ordinal] = []
             for key in keys {
                 var start = 0
@@ -112,7 +120,7 @@
 
         public func positions(during span: Range<Rational>) -> [Ordinal] {
             let first = Swift.max(format.rate.started(before: span.lowerBound - format.rate.period * .half), .zero)
-            let end = Swift.min(format.rate.started(before: span.upperBound - format.rate.period * .half), Integer(Int(clamping: frames)))
+            let end = Swift.min(format.rate.started(before: span.upperBound - format.rate.period * .half), Integer(length))
             guard first < end, let low = first.exactly(UInt.self), let high = end.exactly(UInt.self) else { return [] }
             return (low..<high).map { Ordinal($0) }
         }
@@ -208,7 +216,7 @@
             store: Picture::Picture.Store? = nil,
             drawing answer: Picture::Picture.Drawing? = nil
         ) async throws(Error) -> Prints {
-            let count = keys.map { positions(of: $0).count } ?? Int(clamping: frames)
+            let count = keys.map { positions(of: $0).count } ?? length
             let asked = proof.sheets.flatMap(\.frames) + proof.stills
             if let beyond = asked.first(where: { Int(bitPattern: $0) >= count }) { throw .outside(beyond) }
             let drawing = hosting(keys, workers: workers, store: store, drawing: answer)
@@ -392,7 +400,7 @@
             store: Picture::Picture.Store? = nil,
             drawing answer: Picture::Picture.Drawing? = nil
         ) async throws(Motion.Hosting.Picture.Frames.Error) -> [Raster<Pixel.BGRA>?] {
-            let count = keys.map { positions(of: $0).count } ?? Int(clamping: frames)
+            let count = keys.map { positions(of: $0).count } ?? length
             let places: [Ordinal?] = instants.map { instant in
                 guard instant >= .zero, let index = format.rate.index(at: instant).exactly(Int.self), index < count else { return nil }
                 return Ordinal(UInt(index))
