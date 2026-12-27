@@ -1,0 +1,23 @@
+[
+  {
+    "place": "Sources/Motion/Rate.film.swift frames precondition",
+    "digest": "e26e6a9db845ace7-e019094189a529f8",
+    "claim": "safe",
+    "reason": "The function is private and is called in this file only, with the constants 24000 over 1001, 30000 over 1001 and 30 over 1. Rate refuses only a count or units that are not above zero, and each of these is above zero, so the catch is never entered.",
+    "writer": 9774
+  },
+  {
+    "place": "Sources/Motion/Rate.film.swift Rate.frames unrun",
+    "digest": "ab254da57d137ce0",
+    "claim": "unreachable",
+    "reason": "The catch of `Self(count, per: seconds)`: the function is private and is called in this file only, with the constants 24000 over 1001, 30000 over 1001 and 30 over 1. All are above zero, which is all that Rate asks, and the compiler asks for the catch because its initializer throws.",
+    "writer": 9774
+  },
+  {
+    "place": "Sources/Motion/Rate.film.swift Rate.frames unrun",
+    "digest": "f5ced200b99e5285",
+    "claim": "unreachable",
+    "reason": "The end of the function after the do and its catch, of which the one returns and the other never does: the function is private and is called in this file only, with the constants 24000 over 1001, 30000 over 1001 and 30 over 1. All are above zero, which is all that Rate asks, and the compiler asks for the catch because its initializer throws.",
+    "writer": 9774
+  }
+]
