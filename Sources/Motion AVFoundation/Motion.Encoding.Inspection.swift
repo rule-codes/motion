@@ -43,8 +43,8 @@
                     }
                     var frames = Cardinal.zero
                     if let cursor = track.makeSampleCursorAtFirstSampleInDecodeOrder() {
-                        frames += Cardinal.one
-                        while cursor.stepInDecodeOrder(byCount: 1) == 1 { frames += Cardinal.one }
+                        frames = frames.add.saturating(.one)
+                        while cursor.stepInDecodeOrder(byCount: 1) == 1 { frames = frames.add.saturating(.one) }
                     }
                     let shortest = try await track.load(.minFrameDuration)
                     return (

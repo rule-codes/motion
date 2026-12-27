@@ -73,9 +73,15 @@
             #expect(held.positions == [3, 5] && held.places == [0, 1, 1])
         }
 
-        @Test func `a reel lasts the sum of its parts' frames`() {
-            #expect(Self.reel().frames == 10)
-            #expect(Reel(Motion.Format(width: 1, height: 1, rate: .thirty), parts: []).frames == 0)
+        @Test func `a reel lasts the sum of its parts' frames`() throws {
+            #expect(try Self.reel().frames == 10)
+            #expect(try Reel(Motion.Format(width: 1, height: 1, rate: .thirty), parts: []).frames == 0)
+        }
+
+        @Test func `more frames than the largest count is an error`() {
+            let parts = [Cardinal.max, .one].map { frames in Reel.Part("a", frames: frames) { _ in .empty } }
+            let reel = Reel(Motion.Format(width: 1, height: 1, rate: .thirty), parts: parts)
+            #expect(throws: Cardinal.Error.overflow) { try reel.frames }
         }
 
         @Test func `each frame falls in its part, at the part's own frame, across every cut and at any rate`() {
@@ -387,7 +393,7 @@
                 }
             }
             let reel = Reel(Motion.Format(width: Self.width, height: Self.height, rate: .ntsc), parts: [part("a", frames: 3), part("b", frames: 4), part("c", frames: 2)])
-            #expect(reel.frames == 9)
+            #expect(try reel.frames == 9)
             #expect(reel.place(of: 5)?.key == "b")
             #expect(reel.positions(of: ["b"]) == [3, 4, 5, 6])
             #expect(built.counts.withLock { $0.parts.isEmpty })
