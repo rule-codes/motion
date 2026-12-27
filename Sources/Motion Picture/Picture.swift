@@ -49,12 +49,12 @@
             func corner(_ x: Double, _ y: Double) -> Picture.Plane.Point<2>? {
                 placement.projected(Vector([x, y])).map { Picture.Plane.Point<2>([$0[0], $0[1]]) }
             }
-            guard let first = corner(0, 0), let second = corner(width, 0), let third = corner(width, height), let fourth = corner(0, height)
+            guard let first = corner(0, 0), let second = corner(width, 0), let third = corner(width, height), let fourth = corner(0, height),
+                let area = Picture.Plane.Path.polygon(vertices: [first, second, third, fourth])
             else {
                 self = .empty
                 return
             }
-            let area = Picture.Plane.Path.polygon(vertices: [first, second, third, fourth]) ?? Picture.Plane.Path(subpaths: [])
             self = [.fill(area, .image(Picture.Image(frame, placement: placement, sampling: sampling, edge: edge)))]
         }
 

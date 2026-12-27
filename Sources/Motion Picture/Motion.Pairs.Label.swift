@@ -22,7 +22,7 @@
 
     extension Motion.Pairs.Label {
         var height: Cardinal {
-            Cardinal(UInt(Swift.max((size * 1.25).rounded(.up), 0)))
+            UInt(exactly: (size * 1.25).rounded(.up)).map { Cardinal($0) } ?? .max
         }
 
         func picture(of instant: Rational) throws(Motion.Pairs.Error) -> Picture::Picture {

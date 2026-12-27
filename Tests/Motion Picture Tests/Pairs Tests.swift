@@ -8,6 +8,7 @@
     #endif
     import Picture
     import Picture_Coder
+    import Picture_PNG
     import Test_Apple
     import Testing
 
@@ -19,6 +20,9 @@
             let sheets = Motion.Pairs.instants(every: tenth, before: try Rational(numerator: 1, denominator: 2), count: 2)
             #expect(sheets == [[0, tenth], [tenth * 2, tenth * 3], [tenth * 4]])
             #expect(Motion.Pairs.instants(every: tenth, before: 0, count: 2) == [])
+            #expect(Motion.Pairs.instants(every: 0, before: 1, count: 2) == [[0]])
+            #expect(Motion.Pairs.instants(every: tenth, before: tenth * 3, count: 0) == [[0], [tenth], [tenth * 2]])
+            #expect(Motion.Pairs.instants(every: tenth, before: tenth * 3, count: .max) == [[0, tenth, tenth * 2]])
         }
 
         @Test func `a label writes the instant in seconds with two decimals above its pair, in the font given`() throws {
@@ -30,6 +34,54 @@
             #expect(sheet.width == 136 && sheet.height == 56)
             let row = (0..<20).flatMap { y in (0..<136).compactMap { x in sheet[x: Ordinal(UInt(x)), y: Ordinal(UInt(y))] } }
             #expect(row.contains { Picture.Color($0).red > 0.5 })
+        }
+
+        @Test func `a label whose size no text can have, or that is taller than any raster, is an error`() throws {
+            let pair = Motion.Pairs.Pair(time: 0, reference: nil, other: nil)
+            func sheet(_ size: Double) throws -> Raster<Picture.Pixel> {
+                try Motion.Pairs(width: 4, height: 4, label: Motion.Pairs.Label(font: Tests.boxes, size: size)).sheet([pair])
+            }
+            for size in [Double.nan, .infinity, -.infinity, -16, 0] {
+                #expect(throws: Motion.Pairs.Error.label(.size)) { try sheet(size) }
+            }
+            #expect(throws: Motion.Pairs.Error.sheet(.count)) { try sheet(1e300) }
+        }
+
+        @Test func `a sheet too wide or too high for any raster, one without pixels as a PNG, and a label nothing draws are errors`() throws {
+            let empty = Motion.Pairs.Pair(time: 0, reference: nil, other: nil)
+            let half = Cardinal(UInt(Int.max / 2))
+            #expect(throws: Motion.Pairs.Error.sheet(.count)) { try Motion.Pairs(width: 1, height: 1, gap: .max).sheet([empty]) }
+            #expect(throws: Motion.Pairs.Error.sheet(.count)) { try Motion.Pairs(width: 0, height: 0, gap: half).sheet([empty, empty]) }
+            #expect(throws: Motion.Pairs.Error.png(.dimensions)) { try Motion.Pairs(width: 1, height: 1).png([]) }
+            let label = Motion.Pairs.Label(font: Tests.boxes)
+            #expect(throws: Motion.Pairs.Error.renderer(.absent)) { try Motion.Pairs(width: 1, height: 1, label: label).sheet([empty], renderer: .absent) }
+            let blank = Picture.Renderer(render: { (_: borrowing Picture, _: inout Raster<Picture.Pixel>) throws(Picture.Renderer.Error) in })
+            let tall = Motion.Pairs.Label(font: Tests.boxes, size: Double(Int.max - 16384) / 1.25)
+            #expect(throws: Motion.Pairs.Error.sheet(.count)) { try Motion.Pairs(width: 0, height: 65536, gap: 0, label: tall).sheet([empty], renderer: blank) }
+        }
+
+        @Test func `a taken frame whose pixels are no colours or whose size no raster has is refused`() throws {
+            func read(_ width: UInt64, _ height: UInt64, _ pixels: [UInt8]) throws -> Motion.Take.Frame {
+                var writer = Picture.Coder.Writer()
+                writer.number(width)
+                writer.number(height)
+                for byte in pixels { writer.tag(byte) }
+                var reader = Picture.Coder.Reader(writer.bytes[...])
+                return try Motion.Take.Frame(from: &reader)
+            }
+            #expect(try read(1, 1, [1, 2, 3, 4]).width == 1)
+            #expect(throws: Picture.Coder.Error.invalid("Motion.Take.Frame pixels")) { try read(1, 1, [9, 0, 0, 4]) }
+            #expect(throws: Picture.Coder.Error.invalid("Motion.Take.Frame pixels")) { try read(0, .max, []) }
+            #expect(throws: Picture.Coder.Error.ended) { try read(.max, 2, [1, 2, 3, 4]) }
+        }
+
+        @Test func `a taken frame whose pixels cannot be read is not written`() throws {
+            let pixel = try #require(Pixel.BGRA(blue: 10, green: 20, red: 30, alpha: 255))
+            var bytes = try Motion.Take([Raster(width: 3, height: 2, repeating: pixel)], rate: .thirty).written()
+            bytes[50] = Byte(bitPattern: ~bytes[50].bitPattern)
+            let frame = try #require(try Motion.Take(written: bytes).frames.first)
+            var writer = Picture.Coder.Writer()
+            #expect(throws: Picture.Coder.Error.unwritable("Motion.Take.Frame, whose pixels could not be read")) { try frame.write(into: &writer) }
         }
 
         @Test func `a sheet of two rasters to a pair sets them side by side, two pairs to a row, and fills what is missing`() throws {
@@ -63,6 +115,7 @@
             try frame.write(into: &writer)
             var reader = Picture.Coder.Reader(writer.bytes[...])
             #expect(try Motion.Take.Frame(from: &reader) == frame)
+            #expect(Motion.Take.Frame.kind == "Motion.Take.Frame")
             var short = Picture.Coder.Reader(writer.bytes.dropLast())
             #expect(throws: Picture.Coder.Error.self) { try Motion.Take.Frame(from: &short) }
         }

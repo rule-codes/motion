@@ -38,7 +38,7 @@
                 self.picture = picture
                 self.store = store
                 self.drawing = drawing ?? .cpu
-                self.workers = Swift.max(workers ?? Cardinal(UInt(Int(CPU.Logical.count))), 1)
+                self.workers = Swift.max(workers ?? Cardinal(Int(CPU.Logical.count).magnitude), 1)
             }
 
             public init(
@@ -80,21 +80,22 @@
         func drawn<Frame: Sendable>(_ positions: [Ordinal], as form: Form<Frame>, recent: Recent) async throws(Error) -> [Frame] {
             let frames = self
             let run = await recent.run()
-            let limit = Swift.min(2 * Int(clamping: workers), positions.count)
+            let limit = Int(clamping: workers.add.saturating(workers))
             let made: Result<[Frame?], Self.Error> = await withTaskGroup(of: Result<[(place: Int, frame: Frame)], Self.Error>.self) { group in
                 var all = [Frame?](repeating: nil, count: positions.count)
                 var started = 0
                 func start() {
                     let place = started
-                    started += 1
-                    group.addTask { await frames.one(at: place, of: positions, as: form, recent: recent, run: run) }
+                    guard let position = positions.dropFirst(Swift.max(place, 0)).first else { return }
+                    started &+= 1
+                    group.addTask { await frames.one(at: place, of: position, as: form, recent: recent, run: run) }
                 }
-                while started < limit { start() }
+                for _ in positions.prefix(limit) { start() }
                 while let result = await group.next() {
                     switch result {
                     case .success(let made):
-                        for (place, frame) in made { all[place] = frame }
-                        if started < positions.count { start() }
+                        for (place, frame) in made where all.indices.contains(place) { all[place] = frame }
+                        start()
 
                     case .failure(let error):
                         group.cancelAll()
@@ -103,9 +104,7 @@
                 }
                 return .success(all)
             }
-            let all = try made.get().compactMap { $0 }
-            precondition(all.count == positions.count, "every frame is made, by the frame that draws its picture or by its own")
-            return all
+            return try made.get().compactMap { $0 }
         }
 
         func made(at position: Ordinal) async throws(Error) -> Picture::Picture {
@@ -119,12 +118,11 @@
         @concurrent
         func one<Frame: Sendable>(
             at place: Int,
-            of positions: [Ordinal],
+            of position: Ordinal,
             as form: Form<Frame>,
             recent: Recent,
             run: Int
         ) async -> Result<[(place: Int, frame: Frame)], Self.Error> {
-            let position = positions[place]
             let ground = background.pixel
             let shown: Picture::Picture
             do throws(Error) {
@@ -142,10 +140,10 @@
             func make(_ waiting: Recent.Waiting, _ drawn: Picture::Picture.Drawing.Pixels) async -> (place: Int, frame: Frame) {
                 let made: Frame
                 switch drawn {
-                case .working(let raster): made = form.make(positions[waiting.place], raster)
+                case .working(let raster): made = form.make(waiting.position, raster)
 
                 case .encoded(let raster):
-                    made = form.encoded.map { $0(positions[waiting.place], raster) } ?? form.make(positions[waiting.place], raster.map { Picture::Picture.Pixel($0) })
+                    made = form.encoded.map { $0(waiting.position, raster) } ?? form.make(waiting.position, raster.map { Picture::Picture.Pixel($0) })
                 }
                 if let key = waiting.key, let bytes = form.bytes(made) {
                     do throws(File.Cache.Error) {
@@ -154,7 +152,7 @@
                 }
                 return (waiting.place, made)
             }
-            let waiting = Recent.Waiting(run: run, place: place, key: key)
+            let waiting = Recent.Waiting(run: run, place: place, position: position, key: key)
             let held = Hash.Once(shown)
             switch await recent.claim(held, waiting) {
             case .drawn(let raster): return .success([await make(waiting, raster)])
@@ -182,7 +180,9 @@
                 for (place, position) in positions.enumerated() {
                     group.addTask { (place, await frames.key(at: position, store, over: ground, form: name(position))) }
                 }
-                return await group.reduce(into: [Result<File.Cache.Key?, Self.Error>](repeating: .success(nil), count: positions.count)) { $0[$1.0] = $1.1 }
+                return await group.reduce(into: [Result<File.Cache.Key?, Self.Error>](repeating: .success(nil), count: positions.count)) { keys, made in
+                    if keys.indices.contains(made.0) { keys[made.0] = made.1 }
+                }
             }
             var hasher = NIST.FIPS.`180`.SHA256.Hasher()
             for key in keys {
@@ -227,8 +227,8 @@
         }
 
         public func tile(columns: Cardinal) -> (width: Cardinal, height: Cardinal) {
-            let across = Swift.max(Int(clamping: columns), 1)
-            return (Cardinal(UInt(Int(clamping: width) / across)), Cardinal(UInt(Int(clamping: height) / across)))
+            let across = Swift.max(UInt(columns), 1)
+            return (Cardinal(UInt(width) / across), Cardinal(UInt(height) / across))
         }
 
         public static func shrunk(_ raster: Raster<Picture::Picture.Pixel>, width: Cardinal, height: Cardinal) -> Raster<Picture::Picture.Pixel>? {
@@ -246,7 +246,8 @@
         }
 
         public func feed<Frame: Sendable>(first count: Cardinal, ahead: Cardinal? = nil, as form: Form<Frame>) -> Feed<Frame> {
-            Feed(self, count: count, ahead: Swift.max(ahead ?? Cardinal(UInt(4 * Int(clamping: workers))), 1), form)
+            let pair = workers.add.saturating(workers)
+            return Feed(self, count: count, ahead: Swift.max(ahead ?? pair.add.saturating(pair), 1), form)
         }
 
         public func feed(first count: Cardinal, ahead: Cardinal? = nil) -> Feed<Raster<Pixel::Pixel.BGRA>> {

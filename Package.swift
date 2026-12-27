@@ -184,6 +184,7 @@ let package = Package(
                 .target(name: "Motion AVFoundation"),
                 .product(name: "Picture", package: "picture"),
                 .product(name: "Picture CPU", package: "picture"),
+                .product(name: "Picture PNG", package: "picture"),
                 .product(name: "Picture Drawing", package: "picture"),
                 .product(name: "Picture Store", package: "picture"),
                 .product(name: "File Cache", package: "file-cache"),

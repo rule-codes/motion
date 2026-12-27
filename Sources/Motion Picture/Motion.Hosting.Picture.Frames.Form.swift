@@ -121,45 +121,45 @@
         }
 
         public static func number(_ bytes: [Byte], at offset: Ordinal) -> UInt64 {
-            let offset = Int(bitPattern: offset)
-            guard offset >= 0, offset <= bytes.count - 8 else { return .max }
-            return UInt64(bytes: bytes[offset..<(offset + 8)], endianness: .little) ?? .max
+            guard let offset = Int(exactly: offset) else { return .max }
+            return UInt64(bytes: bytes.dropFirst(Swift.max(offset, 0)).prefix(8), endianness: .little) ?? .max
         }
 
         static func kept<Pixel>(_ raster: Raster<Pixel>) -> [Byte] {
-            var head: [Byte] = []
-            UInt64(Int(clamping: raster.width)).bytes(into: &head, endianness: .little)
-            UInt64(Int(clamping: raster.height)).bytes(into: &head, endianness: .little)
-            return raster.pixels.withUnsafeBytes { memory in
-                unsafe [Byte](unsafeUninitializedCapacity: head.count + memory.count) { target, count in
-                    let into = UnsafeMutableRawBufferPointer(target)
-                    head.withUnsafeBytes { unsafe into.copyMemory(from: $0) }
-                    unsafe UnsafeMutableRawBufferPointer(rebasing: into[head.count...]).copyMemory(from: memory)
-                    count = head.count + memory.count
-                }
+            raster.pixels.withUnsafeBytes { memory in
+                var bytes: [Byte] = []
+                bytes.reserveCapacity(memory.count &+ 16)
+                write(raster.width, raster.height, into: &bytes)
+                unsafe bytes.append(contentsOf: memory.bindMemory(to: Byte.self))
+                return bytes
             }
         }
 
         static func kept(_ width: Cardinal, _ height: Cardinal) -> [Byte] {
             var head: [Byte] = []
-            UInt64(Int(clamping: width)).bytes(into: &head, endianness: .little)
-            UInt64(Int(clamping: height)).bytes(into: &head, endianness: .little)
+            write(width, height, into: &head)
             return head
         }
 
+        static func write(_ width: Cardinal, _ height: Cardinal, into bytes: inout [Byte]) {
+            UInt64(clamping: UInt(width)).bytes(into: &bytes, endianness: .little)
+            UInt64(clamping: UInt(height)).bytes(into: &bytes, endianness: .little)
+        }
+
         static func take(_ bytes: [Byte]) -> Motion.Take.Frame? {
-            guard bytes.count >= 16, let columns = UInt(exactly: number(bytes, at: 0)), let rows = UInt(exactly: number(bytes, at: 8)) else { return nil }
+            let (width, height) = (Cardinal(UInt(clamping: number(bytes, at: 0))), Cardinal(UInt(clamping: number(bytes, at: 8))))
             do throws(Motion.Take.Error) {
-                return try Motion.Take.Frame(width: Cardinal(columns), height: Cardinal(rows), compressed: Array(bytes[16...]))
+                return try Motion.Take.Frame(width: width, height: height, compressed: Array(bytes.dropFirst(16)))
             } catch {
                 return nil
             }
         }
 
         static func movie(_ bytes: [Byte]) -> Raster<Pixel::Pixel.BGRA>? {
-            guard bytes.count >= 16, let columns = UInt(exactly: number(bytes, at: 0)), let rows = UInt(exactly: number(bytes, at: 8)) else { return nil }
+            guard bytes.count >= 16 else { return nil }
+            let (width, height) = (Cardinal(UInt(clamping: number(bytes, at: 0))), Cardinal(UInt(clamping: number(bytes, at: 8))))
             do throws(Pixel::Pixel.BGRA.Error) {
-                return try unsafe Raster(width: Cardinal(columns), height: Cardinal(rows), bytes: bytes.span.bytes.extracting(droppingFirst: 16))
+                return try unsafe Raster(width: width, height: height, bytes: bytes.span.bytes.extracting(droppingFirst: 16))
             } catch {
                 return nil
             }
@@ -170,23 +170,24 @@
         }
 
         public static func working(_ bytes: [Byte], from offset: Ordinal) -> (raster: Raster<Picture::Picture.Pixel>, end: Int)? {
-            let width = number(bytes, at: offset)
-            let offset = Int(bitPattern: offset)
-            let height = number(bytes, at: Ordinal(UInt(offset + 8)))
-            let stride = MemoryLayout<Picture::Picture.Pixel>.stride
-            let (count, overflow) = width.multipliedReportingOverflow(by: height)
-            guard !overflow, count <= UInt64(Int.max / stride / 2) else { return nil }
-            let start = offset + 16
-            let end = start + Int(count) * stride
-            guard end <= bytes.count else { return nil }
-            let pixels = bytes.withUnsafeBytes { source in
-                unsafe [Picture::Picture.Pixel](unsafeUninitializedCapacity: Int(count)) { target, initialized in
-                    unsafe UnsafeMutableRawBufferPointer(target).copyMemory(from: UnsafeRawBufferPointer(rebasing: source[start..<end]))
-                    initialized = Int(count)
+            guard let offset = Int(exactly: offset) else { return nil }
+            let written = bytes.dropFirst(Swift.max(offset, 0))
+            guard let width = UInt64(bytes: written.prefix(8), endianness: .little).flatMap(UInt.init(exactly:)),
+                let height = UInt64(bytes: written.dropFirst(8).prefix(8), endianness: .little).flatMap(UInt.init(exactly:)),
+                case (let count, false) = width.multipliedReportingOverflow(by: height),
+                case (let size, false) = count.multipliedReportingOverflow(by: MemoryLayout<Picture::Picture.Pixel>.stride.magnitude),
+                let size = Int(exactly: size)
+            else { return nil }
+            let values = written.dropFirst(16).prefix(Swift.max(size, 0))
+            guard values.count == size else { return nil }
+            let pixels = values.withUnsafeBytes { source in
+                unsafe [Picture::Picture.Pixel](unsafeUninitializedCapacity: Int(clamping: count)) { target, initialized in
+                    unsafe UnsafeMutableRawBufferPointer(target).copyMemory(from: source)
+                    initialized = Int(clamping: count)
                 }
             }
             do throws(Raster<Picture::Picture.Pixel>.Error) {
-                return (try Raster(width: Cardinal(UInt(width)), height: Cardinal(UInt(height)), pixels: pixels), end)
+                return (try Raster(width: Cardinal(width), height: Cardinal(height), pixels: pixels), values.endIndex)
             } catch {
                 return nil
             }

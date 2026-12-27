@@ -51,7 +51,7 @@
         ) {
             self.init(key, frames: scene.frames) { () throws(Typesetting.Error) in
                 let picture = try building()
-                return { frame in picture(scene.state(scene.rate.centre(of: Integer(Int(bitPattern: frame.position))))) }
+                return { frame in picture(scene.state(scene.rate.centre(of: Integer(UInt64(frame.position))))) }
             }
         }
 

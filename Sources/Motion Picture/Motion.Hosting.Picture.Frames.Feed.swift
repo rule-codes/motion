@@ -31,19 +31,25 @@
 
     extension Motion.Hosting.Picture.Frames.Feed {
         public func frame(at position: Ordinal) async throws(Motion.Hosting.Picture.Frames.Error) -> Frame? {
-            let place = Int(bitPattern: position)
-            let end = Int(clamping: count)
-            guard place < end else { return nil }
-            if (first..<first + held.count).contains(place) { return held[place - first] }
+            guard let place = Int(exactly: position) else { return nil }
+            if let kept = kept(at: place) { return kept }
+            let span = span(from: place)
+            guard !span.isEmpty else { return nil }
             let drawn =
                 if let drawing = claim(place) {
                     await drawing.value
                 } else {
-                    await Self.stretch(from: place, end, ahead, frames, form, recent)
+                    await Self.stretch(span, frames, form, recent)
                 }
             let stretch = try drawn.get()
-            keep(stretch, from: place, end)
-            return stretch[0]
+            keep(stretch, from: place)
+            return kept(at: place)
+        }
+
+        func kept(at place: Int) -> Frame? {
+            let offset = place &- first
+            guard held.indices.contains(offset) else { return nil }
+            return held[offset]
         }
 
         func claim(_ place: Int) -> Task<Result<[Frame], Motion.Hosting.Picture.Frames.Error>, Never>? {
@@ -53,26 +59,31 @@
             return nil
         }
 
-        func keep(_ stretch: [Frame], from place: Int, _ end: Int) {
+        func keep(_ stretch: [Frame], from place: Int) {
             first = place
             held = stretch
-            let next = place + stretch.count
-            guard next < end, !stretch.isEmpty, coming?.first != next else { return }
+            let next = place &+ stretch.count
+            let span = span(from: next)
+            guard !span.isEmpty, coming?.first != next else { return }
             coming?.drawing.cancel()
-            let (ahead, frames, form, recent) = (ahead, frames, form, recent)
-            coming = (next, Task { await Self.stretch(from: next, end, ahead, frames, form, recent) })
+            let (frames, form, recent) = (frames, form, recent)
+            coming = (next, Task { await Self.stretch(span, frames, form, recent) })
+        }
+
+        func span(from place: Int) -> Range<Int> {
+            let (last, far) = place.addingReportingOverflow(Int(clamping: ahead))
+            let end = Int(clamping: count)
+            return place..<Swift.max(far ? end : Swift.min(last, end), place)
         }
 
         @concurrent
         static func stretch(
-            from place: Int,
-            _ end: Int,
-            _ ahead: Cardinal,
+            _ span: Range<Int>,
             _ frames: Motion.Hosting.Picture.Frames,
             _ form: Motion.Hosting.Picture.Frames.Form<Frame>,
             _ recent: Motion.Hosting.Picture.Frames.Recent
         ) async -> Result<[Frame], Motion.Hosting.Picture.Frames.Error> {
-            let positions = (place..<Swift.min(place + Int(clamping: ahead), end)).map { Ordinal(UInt($0)) }
+            let positions = span.map { Ordinal($0.magnitude) }
             do throws(Motion.Hosting.Picture.Frames.Error) {
                 return .success(try await frames.drawn(positions, as: form, recent: recent))
             } catch {

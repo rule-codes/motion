@@ -19,7 +19,7 @@
 
     extension Motion.Hosting.Picture.Frames.Recent {
         func run() -> Int {
-            runs += 1
+            runs &+= 1
             return runs
         }
 

@@ -6,6 +6,7 @@
         struct Waiting: Sendable {
             let run: Int
             let place: Int
+            let position: Ordinal
             let key: File.Cache.Key?
         }
     }

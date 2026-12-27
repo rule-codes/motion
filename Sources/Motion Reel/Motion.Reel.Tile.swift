@@ -21,25 +21,24 @@
         ) -> Motion.Hosting.Picture.Frames.Form<Self> {
             return Motion.Hosting.Picture.Frames.Form(
                 name: { position in
-                    let across = (columns[position] ?? []).sorted().map { Swift.String(Int(clamping: $0)) }.joined(separator: ",")
+                    let across = (columns[position] ?? []).sorted().map { Swift.String(UInt($0)) }.joined(separator: ",")
                     return "proof tile " + across + (stills.contains(position) ? " still PNG up" : "")
                 },
                 make: { position, raster in
-                    let small = (columns[position] ?? []).map { across in
+                    let small = (columns[position] ?? []).reduce(into: [Cardinal: Raster<Picture::Picture.Pixel>]()) { small, across in
                         let size = drawing.tile(columns: across)
-                        return (across, Motion.Hosting.Picture.Frames.shrunk(raster, width: size.width, height: size.height) ?? .empty)
+                        small[across] = Motion.Hosting.Picture.Frames.shrunk(raster, width: size.width, height: size.height) ?? .empty
                     }
                     return Self(
-                        small: Dictionary(uniqueKeysWithValues: small),
+                        small: small,
                         still: stills.contains(position) ? Result { () throws(W3C.PNG.Image.Error) in try Motion.Hosting.Picture.Frames.png(raster) } : nil
                     )
                 },
                 bytes: { tile in
                     var bytes: [Byte] = []
-                    UInt64(tile.small.count).bytes(into: &bytes, endianness: .little)
-                    for across in tile.small.keys.sorted() {
-                        guard let raster = tile.small[across] else { return nil }
-                        UInt64(Int(clamping: across)).bytes(into: &bytes, endianness: .little)
+                    UInt64(tile.small.count.magnitude).bytes(into: &bytes, endianness: .little)
+                    for (across, raster) in tile.small.sorted(by: { $0.key < $1.key }) {
+                        UInt64(clamping: UInt(across)).bytes(into: &bytes, endianness: .little)
                         bytes += Motion.Hosting.Picture.Frames.working(raster)
                     }
                     switch tile.still {
@@ -57,20 +56,20 @@
                 },
                 frame: { bytes in
                     let count = Motion.Hosting.Picture.Frames.number(bytes, at: 0)
-                    guard count <= 1 << 16 else { return nil }
                     var offset = 8
                     var small: [Cardinal: Raster<Picture::Picture.Pixel>] = [:]
-                    for _ in 0..<Int(count) {
-                        let across = Motion.Hosting.Picture.Frames.number(bytes, at: Ordinal(UInt(offset)))
-                        guard across < 1 << 32, let (raster, end) = Motion.Hosting.Picture.Frames.working(bytes, from: Ordinal(UInt(offset + 8))) else { return nil }
-                        small[Cardinal(UInt(across))] = raster
+                    for _ in 0..<count {
+                        guard let across = UInt(exactly: Motion.Hosting.Picture.Frames.number(bytes, at: Ordinal(offset.magnitude))),
+                            let (raster, end) = Motion.Hosting.Picture.Frames.working(bytes, from: Ordinal((offset &+ 8).magnitude))
+                        else { return nil }
+                        small[Cardinal(across)] = raster
                         offset = end
                     }
-                    guard offset < bytes.count else { return nil }
+                    let rest = bytes.dropFirst(Swift.max(offset, 0))
                     let still: Result<[Byte], W3C.PNG.Image.Error>?
-                    switch bytes[offset].bitPattern {
-                    case 0 where offset == bytes.indices.last: still = nil
-                    case 1: still = .success(Array(bytes[(offset + 1)...]))
+                    switch rest.first?.bitPattern {
+                    case 0 where rest.count == 1: still = nil
+                    case 1: still = .success(Array(rest.dropFirst()))
                     default: return nil
                     }
                     return Self(small: small, still: still)

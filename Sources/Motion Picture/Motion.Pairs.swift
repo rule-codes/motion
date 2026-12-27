@@ -60,13 +60,13 @@
                 throw .sheet(error)
             }
             guard let label else { return frames }
+            let written = try label.picture(of: pair.time)
             var row: Raster<Picture::Picture.Pixel>
             do throws(Raster<Picture::Picture.Pixel>.Error) {
                 row = try Raster(width: frames.width, height: label.height, repeating: fill.pixel)
             } catch {
                 throw .sheet(error)
             }
-            let written = try label.picture(of: pair.time)
             do throws(Picture::Picture.Renderer.Error) {
                 try (renderer ?? Motion.Hosting.Picture.kept).render(written, into: &row)
             } catch {

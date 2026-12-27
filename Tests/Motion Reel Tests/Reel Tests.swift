@@ -4,6 +4,7 @@
     import Motion
     import Motion_Reel
     import Picture
+    import Picture_CPU
     import Picture_Drawing
     import Picture_PNG
     import Picture_Store
@@ -82,6 +83,47 @@
             let parts = [Cardinal.max, .one].map { frames in Reel.Part("a", frames: frames) { _ in .empty } }
             let reel = Reel(Motion.Format(width: 1, height: 1, rate: .thirty), parts: parts)
             #expect(throws: Cardinal.Error.overflow) { try reel.frames }
+        }
+
+        @Test func `a frame past the largest signed number is found in its part, and a position no reel reaches in none`() {
+            let long = Cardinal(UInt(Int.max))
+            let reel = Reel(
+                Motion.Format(width: 1, height: 1, rate: .thirty),
+                parts: [Reel.Part("a", frames: long) { _ in .empty }, Reel.Part("b", frames: 2) { _ in .empty }, Reel.Part("a", frames: .max) { _ in .empty }]
+            )
+            let first = Ordinal(UInt(Int.max))
+            let second = Ordinal(UInt(Int.max) + 1)
+            #expect(reel.positions(of: ["b"]) == [first, second])
+            #expect(reel.place(of: second) == Reel.Place(part: 1, key: "b", frame: 1))
+            #expect(Self.reel().place(of: Ordinal(UInt.max)) == nil)
+        }
+
+        @Test func `a position no chosen part reaches draws the background, and a proof that asks for it fails`() async throws {
+            let reel = Self.reel()
+            let far = Ordinal(UInt.max)
+            let background = try Raster(width: Self.width, height: Self.height, repeating: Pixel.BGRA(Picture.Color(gray: 0.5).pixel))
+            #expect(try await reel.hosting(["b"], workers: 1).rasters([far]) == [background])
+            #expect(reel.failure(.building(.size, at: far), of: ["b"]) == .frames(.building(.size, at: far)))
+            await #expect(throws: Reel.Error.outside(far)) { try await reel.prints(Reel.Proof(stills: [far])) }
+        }
+
+        @Test func `a side larger than any raster has is the largest count`() {
+            let large = Self.reel().scaled(by: 1e300)
+            #expect(large.format.width == .max && large.format.height == .max)
+            #expect(large.scaled(by: 1e300).format.width == .max)
+        }
+
+        @Test func `a reel without a side keeps it so at any scale`() {
+            let flat = Reel(Motion.Format(width: 0, height: 5, rate: .thirty), parts: []).scaled(by: 3)
+            #expect(flat.format.width == 0 && flat.format.height == 15)
+        }
+
+        @Test func `the rate of every step'th frame is the rate over the step, and no step is a step of one`() throws {
+            let reel = Self.reel()
+            #expect(try reel.rate(every: 2) == Rate(15_000, per: 1001))
+            #expect(try reel.rate(every: 0) == .ntsc)
+            #expect(try reel.rate(every: .max).period == Rate.ntsc.period * Rational(Integer(UInt.max)))
+            #expect(reel.held(every: .max).positions == [0, 3, 8] && reel.held(every: 0).places == [0, 1, 2, 3, 4, 5, 6, 7, 8, 9])
         }
 
         @Test func `each frame falls in its part, at the part's own frame, across every cut and at any rate`() {
@@ -242,6 +284,79 @@
             #expect(part.stills[1] == (try Self.png(fourth[0])))
         }
 
+        static func answering(_ raster: @escaping @Sendable (borrowing Picture) throws(Picture.Renderer.Error) -> Raster<Picture.Pixel>) -> Picture.Drawing {
+            Picture.Drawing(
+                make: { input throws(Typesetting.Error) in try await Picture.Drawing.cpu.make(input.making) },
+                draw: { input throws(Picture.Renderer.Error) in Picture.Drawing.Frame(pixels: .working(try raster(input.picture))) }
+            )
+        }
+
+        @Test func `a proof's sheet no raster can hold, and a sheet, a still or a picture without pixels, are errors`() async throws {
+            let store = try Self.store()
+            let reel = Self.reel()
+            let flat = Reel(Motion.Format(width: 0, height: 5, rate: .thirty), parts: Self.parts)
+            await #expect(throws: Reel.Error.sheet(.count)) { try await reel.prints(Reel.Proof(sheets: [Reel.Sheet(frames: [0, 1], columns: 2, gap: .max)])) }
+            await #expect(throws: Reel.Error.png(.dimensions)) { try await flat.prints(Reel.Proof(sheets: [Reel.Sheet(frames: [0], columns: 1)])) }
+            await #expect(throws: Reel.Error.png(.dimensions)) { try await flat.prints(Reel.Proof(stills: [0]), store: store) }
+            await #expect(throws: Reel.Error.png(.dimensions)) { try await flat.prints(Reel.Proof(pictures: ["plain": .empty])) }
+            await #expect(throws: Reel.Error.frames(.renderer(.absent, at: 0))) { try await reel.prints(Reel.Proof(pictures: ["plain": .empty]), drawing: .absent) }
+        }
+
+        @Test func `a drawing that answers no pixels leaves its tile of the sheet empty`() async throws {
+            let some = Self.answering { picture throws(Picture.Renderer.Error) in
+                guard picture.elements.count == 1 else { return .empty }
+                return try Raster(width: Self.width, height: Self.height, over: Picture.Color.white.pixel)
+            }
+            let prints = try await Self.reel(layered: true).prints(Reel.Proof(sheets: [Reel.Sheet(frames: [0, 4], columns: 2, gap: 3)]), drawing: some)
+            let sheet = try W3C.PNG.parse(try #require(prints.sheets[""]))
+            #expect(sheet.width == 15 && sheet.height == 8)
+        }
+
+        @Test func `a frame in sheets of several widths is read back from a store in each, and a damaged entry is drawn again`() async throws {
+            let reel = Self.reel()
+            let store = try Self.store()
+            let proof = Reel.Proof(sheets: [Reel.Sheet("two", frames: [2], columns: 2), Reel.Sheet("three", frames: [2], columns: 3)], stills: [2])
+            let first = try await reel.prints(proof, store: store)
+            #expect(try await reel.prints(proof, store: store, drawing: .absent) == first)
+            let key = try #require(
+                store.key(try reel.picture(at: 2), width: Self.width, height: Self.height, over: reel.background.pixel, form: "proof tile 2,3 still PNG up")
+            )
+            let entry = try #require(store.cache.bytes(for: key))
+            let marks = [UInt8](repeating: 0, count: 8)
+            let damaged: [[Byte]] = [
+                [], Array(entry.prefix(12)), Array(entry.prefix(40)), [Byte](bitPatterns: [255, 255, 255] + marks), [Byte](bitPatterns: marks),
+                [Byte](bitPatterns: marks + [2]), [Byte](bitPatterns: marks + [0, 0]),
+            ]
+            for bytes in damaged {
+                try store.cache.keep(bytes, for: key)
+                #expect(try await reel.prints(proof, store: store) == first)
+            }
+        }
+
+        @Test func `a part or layer drawn alone fails with its key where its building fails`() {
+            let part = Reel.Part("part", frames: 1) { () throws(Typesetting.Error) in throw .size }
+            let layer = Reel.Layer("layer", over: 0..<1) { () throws(Typesetting.Error) in throw .measure }
+            let frame = Reel.Frame(position: 0, time: .zero)
+            #expect(throws: Reel.Error.building("part", .size)) { try part.picture(frame) }
+            #expect(throws: Reel.Error.building("layer", .measure)) { try layer.picture(frame) }
+        }
+
+        @Test func `a take or key of a part whose building fails names the part, and frames of two sizes are no take`() async throws {
+            let failing = Reel.Part("broken", frames: 2) { () throws(Typesetting.Error) in throw .size }
+            let reel = Reel(Motion.Format(width: Self.width, height: Self.height, rate: .ntsc), parts: [Self.part("a", frames: 2, .white), failing])
+            await #expect(throws: Reel.Error.building("broken", .size)) { try await reel.take() }
+            let store = try Self.store()
+            await #expect(throws: Reel.Error.building("broken", .size)) { try await reel.key(store: store) }
+            let wide = Self.answering { picture throws(Picture.Renderer.Error) in
+                do throws(Raster<Picture.Pixel>.Error) {
+                    return try Raster(width: Cardinal(UInt(picture.elements.count)), height: 1, repeating: Picture.Color.white.pixel)
+                } catch {
+                    throw .unsupported
+                }
+            }
+            await #expect(throws: Reel.Error.take(.size(4))) { try await Self.reel(layered: true).take(drawing: wide) }
+        }
+
         static func store() throws -> Picture.Store {
             Picture.Store.cpu(File.Cache(File.Directory(try File.Path(validating: Scratch.path()))))
         }
@@ -354,6 +469,7 @@
             #expect(reel.positions(during: reel.format.rate.centre(of: 2)..<reel.format.rate.centre(of: 4)) == [2, 3])
             #expect(reel.positions(during: (reel.format.rate.centre(of: 2) + tick)..<(reel.format.rate.centre(of: 4) + tick)) == [3, 4])
             #expect(reel.positions(during: 0..<1000) == (0..<10).map { Ordinal(UInt($0)) })
+            #expect(reel.positions(during: 1000..<2000) == [] && reel.positions(during: 0..<tick) == [] && reel.positions(during: (-2)..<(-1)) == [])
             let bare = reel.layered([])
             #expect(bare.layers.isEmpty)
             #expect(reel.layered(["bar"]).layers.count == 1)
