@@ -13,7 +13,7 @@ extension Motion.Take {
         let denominator: UInt64
         var entries: [Written.Entry] = []
         var kept: [NIST.FIPS.`180`.Digest: Written.Entry] = [:]
-        var end = UInt64(Written.head)
+        var end = UInt64(clamping: Written.head)
 
         public init(rate: Rate) throws(Motion.Take.Error) {
             guard let numerator = rate.frequency.numerator.exactly(UInt64.self),
@@ -37,23 +37,23 @@ extension Motion.Take.Writer {
         }
         if let entry = kept[frame.digest] {
             entries.append(entry)
-            return opening()
+            return []
         }
         let compressed = if let made = frame.compressed { made } else { Motion.Take.Written.compressed(try frame.raster()) }
-        let entry = Motion.Take.Written.Entry(offset: end, length: UInt64(compressed.count), digest: frame.digest)
+        let entry = Motion.Take.Written.Entry(offset: end, length: compressed.count, digest: frame.digest)
         kept[frame.digest] = entry
         entries.append(entry)
-        end += UInt64(compressed.count)
+        end &+= UInt64(clamping: compressed.count)
         return opening() + compressed
     }
 
     public func tail() -> [Byte] {
         var index: [Byte] = []
-        index.reserveCapacity(8 + entries.count * Motion.Take.Written.entry)
+        index.reserveCapacity(8 &+ entries.count &* Motion.Take.Written.entry)
         UInt64(entries.count).bytes(into: &index, endianness: .little)
         for entry in entries {
             entry.offset.bytes(into: &index, endianness: .little)
-            entry.length.bytes(into: &index, endianness: .little)
+            UInt64(clamping: entry.length).bytes(into: &index, endianness: .little)
             index += entry.digest.bytes
         }
         var hasher = NIST.FIPS.`180`.SHA256.Hasher()
@@ -75,7 +75,7 @@ extension Motion.Take.Writer {
     var head: [Byte] {
         var head = Motion.Take.Written.signature
         Motion.Take.Written.version.bytes(into: &head, endianness: .little)
-        for number in [numerator, denominator, UInt64(Int(clamping: width)), UInt64(Int(clamping: height))] {
+        for number in [numerator, denominator, UInt64(clamping: UInt(width)), UInt64(clamping: UInt(height))] {
             number.bytes(into: &head, endianness: .little)
         }
         return head

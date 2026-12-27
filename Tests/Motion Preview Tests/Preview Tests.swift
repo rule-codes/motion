@@ -129,5 +129,54 @@
             #expect(!player.playing)
             #expect(player.position(at: .seconds(20)) == 7)
         }
+
+        @Test func `a point that is no number, or a strip of no width, is the first frame, and one past the end the last`() {
+            let film = Self.film()
+            #expect(film.position(at: .nan, across: 600) == 0)
+            #expect(film.position(at: 300, across: 0) == 0)
+            #expect(film.position(at: .infinity, across: 600) == 299)
+            for frames in [Cardinal(UInt(Int.max)), Cardinal(UInt.max)] {
+                let long = Self.film(frames: frames)
+                #expect(long.position(at: 600, across: 600) == long.last)
+            }
+        }
+
+        @Test func `a film of no frames has every point and playhead at zero`() {
+            let none = Self.film(frames: 0)
+            #expect(none.position(at: 300, across: 600) == 0)
+            #expect(none.x(of: 3, across: 600) == 0)
+        }
+
+        @Test func `the longest time that can pass loops to its exact frame`() {
+            let film = Self.film()
+            let second = 1_000_000_000_000_000_000 as Int128
+            let (seconds, rest) = Int128.max.quotientAndRemainder(dividingBy: second)
+            let frame = (seconds % 10) * 30 + rest * 30 / second
+            #expect(film.shown(after: Duration(attoseconds: .max), from: 0) == Ordinal(UInt(frame)))
+            let player = Motion.Preview.Player(film: film, at: Duration(attoseconds: .min))
+            let (all, left) = UInt128.max.quotientAndRemainder(dividingBy: UInt128(second))
+            #expect(player.position(at: Duration(attoseconds: .max)) == Ordinal(UInt((all % 10) * 30 + left * 30 / UInt128(second))))
+        }
+
+        @Test func `a frame past what an Int holds is counted and named as itself`() {
+            let film = Self.film(frames: Cardinal(UInt.max), marks: [])
+            let far = Ordinal(UInt.max - 15)
+            #expect(film.shown(after: .zero, from: far) == far)
+            #expect(film.readout(at: far) == "18446744073709551600/18446744073709551615 · 614891469123651720.00 s")
+        }
+
+        @Test func `stepping back from a frame inside the film is the frame before it`() {
+            var player = Motion.Preview.Player(film: Self.film(), at: .zero)
+            player.back(at: .seconds(1))
+            #expect(player.position(at: .seconds(1)) == 29)
+        }
+
+        @Test func `where no mark lies before or after, the player plays on`() {
+            var player = Motion.Preview.Player(film: Self.film(marks: []), at: .zero)
+            player.previous(at: .seconds(1))
+            player.next(at: .seconds(1))
+            #expect(player.playing)
+            #expect(player.position(at: .seconds(1)) == 30)
+        }
     }
 #endif

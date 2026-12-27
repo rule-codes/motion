@@ -91,5 +91,48 @@
                 if case .unreadable = error as? Motion.Take.Error { true } else { false }
             }
         }
+
+        @Test func `a recorder says why it refuses: the rate, the folder, the size of a frame, or that it finished`() throws {
+            let directory = try Self.directory()
+            let huge = try Rate(Integer(UInt64.max) * Integer(4), per: 3)
+            #expect(throws: Motion.Take.Recorder.Error.take(.rate)) { _ = try Motion.Take.Recorder(to: directory / "take", rate: huge) }
+            #expect {
+                _ = try Motion.Take.Recorder(to: directory / "missing" / "take", rate: .thirty)
+            } throws: { error in
+                if case .file = error as? Motion.Take.Recorder.Error { true } else { false }
+            }
+            let recorder = try Motion.Take.Recorder(to: directory / "take", rate: .thirty)
+            try recorder.append(try Self.raster(seed: 1))
+            let wide = try Self.raster(seed: 1, width: 17)
+            #expect(throws: Motion.Take.Recorder.Error.take(.size(1))) { try recorder.append(wide) }
+            try recorder.finish()
+            #expect(throws: Motion.Take.Recorder.Error.finished) { try recorder.finish() }
+        }
+
+        @Test func `a recording that cannot take its place fails as a file and leaves nothing behind`() throws {
+            let directory = try Self.directory()
+            try File.Directory(directory / "take" / "inner").create.recursive()
+            do {
+                let recorder = try Motion.Take.Recorder(to: directory / "take", rate: .thirty)
+                try recorder.append(try Self.raster(seed: 1))
+                #expect {
+                    try recorder.finish()
+                } throws: { error in
+                    if case .file = error as? Motion.Take.Recorder.Error { true } else { false }
+                }
+            }
+            #expect(try Self.names(in: directory) == ["take"])
+        }
+
+        @Test func `a frame whose file is gone when it is read is unreadable`() throws {
+            let directory = try Self.directory()
+            let take = try Self.take().write(to: directory / "take")
+            try File.System.Delete.delete(at: directory / "take")
+            #expect {
+                try take.frames[0].raster()
+            } throws: { error in
+                if case .unreadable = error as? Motion.Take.Error { true } else { false }
+            }
+        }
     }
 #endif

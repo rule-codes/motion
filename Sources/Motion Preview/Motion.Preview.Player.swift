@@ -20,7 +20,7 @@
 
         public func position(at now: Duration) -> Ordinal {
             guard let began else { return film.clamped(origin) }
-            return film.shown(after: now - began, from: origin)
+            return film.shown(after: Integer(now.attoseconds) - Integer(began.attoseconds), from: origin)
         }
 
         public mutating func toggle(at now: Duration) {

@@ -24,9 +24,8 @@
 
         static func reading(_ path: File.Path) -> @Sendable (UInt64, Int) throws(Error) -> [Byte] {
             { (offset: UInt64, count: Int) throws(Error) -> [Byte] in
-                guard let start = Int64(exactly: offset), let count = Int64(exactly: count) else { return [] }
                 do throws(File.System.Read.Range.Error) {
-                    return try File.System.Read.Range.bytes(at: path, from: Kernel.File.Offset(start), count: Kernel.File.Size(count))
+                    return try File.System.Read.Range.bytes(at: path, from: Kernel.File.Offset(Int64(clamping: offset)), count: Kernel.File.Size(Int64(clamping: count)))
                 } catch {
                     throw .unreadable(Swift.String(describing: error))
                 }

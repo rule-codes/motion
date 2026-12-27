@@ -75,4 +75,10 @@ import Testing
         #expect(tied.lowest == Motion.Render.Comparison.Lowest(frame: 1, psnr: Level.Power.amount(near)))
         #expect(Motion.Render.Comparison([], shades[0...2]).unmatched == 3)
     }
+
+    @Test func `frames that render the same twice are deterministic, and so are none`() throws {
+        let shades = try Self.shades()
+        #expect(Motion.Render.check([2, 5]) { frame in shades[Int(bitPattern: frame)] } == .deterministic)
+        #expect(Motion.Render.check([]) { _ in shades[0] } == .deterministic)
+    }
 }

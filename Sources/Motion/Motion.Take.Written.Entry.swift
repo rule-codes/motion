@@ -3,7 +3,7 @@ public import NIST_FIPS_180
 extension Motion.Take.Written {
     struct Entry: Sendable {
         let offset: UInt64
-        let length: UInt64
+        let length: Int
         let digest: NIST.FIPS.`180`.Digest
     }
 }

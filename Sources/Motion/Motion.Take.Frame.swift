@@ -69,7 +69,7 @@ extension Motion.Take.Frame {
 
     static func digest(of raster: Raster<Pixel.BGRA>) -> NIST.FIPS.`180`.Digest {
         var hasher = NIST.FIPS.`180`.SHA256.Hasher()
-        let size = (UInt64(Int(clamping: raster.width)).littleEndian, UInt64(Int(clamping: raster.height)).littleEndian)
+        let size = (UInt64(clamping: UInt(raster.width)).littleEndian, UInt64(clamping: UInt(raster.height)).littleEndian)
         withUnsafeBytes(of: size) { bytes in
             unsafe hasher.update(.init(_unsafeBytes: bytes))
         }

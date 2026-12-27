@@ -259,4 +259,59 @@ import Testing
         #expect(throws: Motion.Take.Error.self) { try Motion.Take.Frame(width: 6, height: 5, compressed: bytes) }
         #expect(throws: Motion.Take.Error.self) { try Motion.Take.Frame(width: 6, height: 4, compressed: Array(bytes.dropLast(3))) }
     }
+
+    @Test func `a frame made of a raster holds it`() throws {
+        let raster = try Self.raster(width: 3, height: 2, seed: 4)
+        #expect(Motion.Take.Frame(raster).held == raster)
+    }
+
+    static func crafted(
+        frequency: UInt64 = 30,
+        units: UInt64 = 1,
+        width: UInt64 = 6,
+        height: UInt64 = 4,
+        index: [UInt64] = [0],
+        start: UInt64 = 44
+    ) -> [Byte] {
+        func bytes(_ words: [UInt64]) -> [Byte] {
+            words.flatMap { word in (0..<8).map { Byte(bitPattern: UInt8(truncatingIfNeeded: word >> ($0 * 8))) } }
+        }
+        let version = [1, 0, 0, 0].map(Byte.init(bitPattern:))
+        let covered = Motion.Take.Written.signature + version + bytes([frequency, units, width, height]) + bytes(index)
+        var hasher = NIST.FIPS.`180`.SHA256.Hasher()
+        hasher.update(covered)
+        return covered + bytes([start]) + hasher.finalize().bytes + Motion.Take.Written.signature
+    }
+
+    @Test func `a take whose check holds and whose numbers cannot be is refused by its index`() throws {
+        let least = try Motion.Take(written: Self.crafted())
+        #expect(least.frames.isEmpty && least.rate == .thirty && least.width == 6 && least.height == 4)
+        let most = UInt64(Int.max / 4)
+        #expect(try Motion.Take(written: Self.crafted(width: most, height: 1)).width == Cardinal(UInt(most)))
+        #expect(try Motion.Take(written: Self.crafted(index: [1, 44, 0, 0, 0, 0, 0])).frames.count == 1)
+        let wrong = [
+            Self.crafted(frequency: 0),
+            Self.crafted(units: 0),
+            Self.crafted(width: most + 1, height: 1),
+            Self.crafted(width: 1 << 63, height: 4),
+            Self.crafted(index: [1]),
+            Self.crafted(index: [0, 44, 0, 0, 0, 0, 0]),
+            Self.crafted(index: [1, 44, 0]),
+            Self.crafted(index: [1, 43, 0, 0, 0, 0, 0]),
+            Self.crafted(index: [1, 44, 1, 0, 0, 0, 0]),
+            Self.crafted(index: [1, .max, 45, 0, 0, 0, 0]),
+            Self.crafted(start: 43),
+            Self.crafted(start: 45),
+            Self.crafted(start: 53),
+            Self.crafted(start: .max),
+        ]
+        for bytes in wrong {
+            #expect(throws: Motion.Take.Error.index) { try Motion.Take(written: bytes) }
+        }
+    }
+
+    @Test func `the version is read as soon as its four bytes are there`() {
+        let bytes = Motion.Take.Written.signature + [9, 0, 0, 0].map(Byte.init(bitPattern:))
+        #expect(throws: Motion.Take.Error.version(9)) { try Motion.Take(written: bytes) }
+    }
 }

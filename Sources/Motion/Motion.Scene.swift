@@ -19,7 +19,7 @@ extension Motion.Scene {
     public var plan: Plan {
         var index: [State: Ordinal] = [:]
         var states: [State] = []
-        let shows = (0..<Int(clamping: frames)).map { frame in
+        let shows = (0..<Swift.max(Int(clamping: frames), 0)).map { frame in
             let state = state(rate.centre(of: Integer(frame)))
             if let known = index[state] { return known }
             let position = Ordinal(UInt(states.count))

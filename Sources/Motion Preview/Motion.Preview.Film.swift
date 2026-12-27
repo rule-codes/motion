@@ -46,11 +46,14 @@
         }
 
         public func shown(after elapsed: Duration, from origin: Ordinal) -> Ordinal {
-            guard frames != .zero else { return .zero }
-            let index = Integer(Int(bitPattern: origin)) + rate.index(at: Rational(seconds: Swift.max(elapsed, .zero)))
+            shown(after: Integer(elapsed.attoseconds), from: origin)
+        }
+
+        func shown(after attoseconds: Integer, from origin: Ordinal) -> Ordinal {
+            let elapsed = Rational(Swift.max(attoseconds, .zero)) * Self.attosecond
+            let index = Integer(UInt64(origin)) + rate.index(at: elapsed)
             do throws(Integer.Error) {
-                let looped = try index.quotientAndRemainder(dividingBy: Integer(Int(bitPattern: frames))).remainder
-                return Ordinal(exactly: looped.exactly(Int.self) ?? 0) ?? .zero
+                return Ordinal(try index.quotientAndRemainder(flooredBy: UInt(frames)).remainder)
             } catch {
                 return .zero
             }
@@ -70,11 +73,11 @@
 
         public func cells(across width: Double) -> [Cell] {
             let shown = marks.filter { $0.first < frames }
-            return shown.indices.compactMap { index in
-                let start = shown[index].first
-                let end = index + 1 < shown.count ? shown[index + 1].first : Ordinal(frames)
+            return shown.enumerated().compactMap { index, mark in
+                let start = mark.first
+                let end = shown.dropFirst(index &+ 1).first?.first ?? Ordinal(frames)
                 guard end > start else { return nil }
-                return Cell(mark: shown[index], x: share(start, of: width), width: share(end, of: width) - share(start, of: width))
+                return Cell(mark: mark, x: share(start, of: width), width: share(end, of: width) - share(start, of: width))
             }
         }
 
@@ -83,14 +86,14 @@
         }
 
         public func position(at x: Double, across width: Double) -> Ordinal {
-            guard frames != .zero, width > 0 else { return .zero }
-            let index = (x * Self.count(Ordinal(frames)) / width).rounded(.down)
-            return clamped(Ordinal(exactly: Int(Swift.min(Swift.max(index, 0), Self.count(last)))) ?? .zero)
+            guard width > 0, !x.isNaN else { return .zero }
+            let index = (Swift.max(x, 0) * Self.count(Ordinal(frames)) / width).rounded(.down)
+            return UInt(exactly: index).map { clamped(Ordinal($0)) } ?? last
         }
 
         public func readout(at position: Ordinal) -> String {
-            let place = String(Int(bitPattern: position)) + "/" + String(Int(bitPattern: frames))
-            let time = Formatter.Number(fractionDigits: 2).format(Swift.max(rate.start(of: Integer(Int(bitPattern: position))), .zero)) + " s"
+            let place = String(UInt64(position)) + "/" + String(UInt64(Ordinal(frames)))
+            let time = Formatter.Number(fractionDigits: 2).format(rate.start(of: Integer(UInt64(position)))) + " s"
             return [mark(of: position)?.name, place, time].compactMap(\.self).joined(separator: " · ")
         }
 
@@ -98,8 +101,10 @@
             Self.count(position) * width / Self.count(Ordinal(frames))
         }
 
+        static let attosecond = Rational(seconds: Duration(secondsComponent: 0, attosecondsComponent: 1))
+
         static func count(_ position: Ordinal) -> Double {
-            Double(Int(bitPattern: position))
+            Double(UInt64(position))
         }
     }
 #endif

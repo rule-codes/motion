@@ -19,16 +19,15 @@ extension Motion.Review {
         spread: Double = 6,
         least: Double = 0.02
     ) -> [Int] {
-        let window = Int(bitPattern: window)
+        let reach = Swift.min(Int(clamping: window), changes.count)
         guard changes.count > 2 else { return [] }
-        return changes.indices.filter { frame in
-            guard frame > 0, !cuts.contains(frame), changes[frame].amount > least else { return false }
-            let around = (Swift.max(frame - window, 1)...Swift.min(frame + window, changes.endIndex - 1))
-                .filter { $0 != frame && !cuts.contains($0) }
-                .map { changes[$0].amount }
+        return changes.enumerated().compactMap { frame, change in
+            guard frame > 0, !cuts.contains(frame), change.amount > least else { return nil }
+            let near = changes.prefix(Swift.max(frame &+ reach &+ 1, 0)).dropFirst(Swift.max(frame &- reach, 1))
+            let around = zip(near.indices, near).compactMap { place, other in place != frame && !cuts.contains(place) ? other.amount : nil }
             let batch = Sample.Batch(around)
-            guard let median = batch.median, let deviation = batch.deviation(.medianAbsolute) else { return true }
-            return changes[frame].amount > median + spread * Swift.max(deviation, least / 4)
+            guard let median = batch.median, let deviation = batch.deviation(.medianAbsolute) else { return frame }
+            return change.amount > median + spread * Swift.max(deviation, least / 4) ? frame : nil
         }
     }
 }

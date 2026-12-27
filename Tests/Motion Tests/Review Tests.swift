@@ -37,4 +37,44 @@ import Testing
         #expect(Motion.Review.flags((0..<60).map { _ in Motion.Review.Change(amount: 0.03) }, cuts: []) == [])
         #expect(Motion.Review.flags((0..<60).map { _ in Motion.Review.Change(amount: 0) }, cuts: []) == [])
     }
+
+    @Test func `frames of different sizes have no measured change`() {
+        #expect(Motion.Review.Change(from: Self.frame(0), to: .empty) == Motion.Review.Change(amount: 0))
+    }
+
+    @Test func `a take of two frames has nothing to compare a jump with, and three do`() {
+        let jump = [0, 0.5, 0].map { Motion.Review.Change(amount: $0) }
+        #expect(Motion.Review.flags(Array(jump.prefix(2)), cuts: []) == [])
+        #expect(Motion.Review.flags(jump, cuts: []) == [1])
+    }
+
+    @Test func `a frame whose neighbours are all cuts is flagged when it changes, and only above the least`() {
+        let changes = [0, 0.5, 0.9].map { Motion.Review.Change(amount: $0) }
+        #expect(Motion.Review.flags(changes, cuts: [2]) == [1])
+        #expect(Motion.Review.flags(changes, cuts: [2], least: 0.5) == [])
+    }
+
+    @Test func `a window wider than the take is the whole take`() {
+        let changes = (0..<9).map { Motion.Review.Change(amount: $0 == 4 ? 0.9 : 0.1) }
+        for window: Cardinal in [8, 9, Cardinal(UInt(Int.max)), Cardinal(UInt.max)] {
+            #expect(Motion.Review.flags(changes, cuts: [], window: window) == [4])
+        }
+    }
+
+    @Test func `a frame is flagged by the frames of its window alone`() {
+        var state: UInt64 = 7
+        let changes = (0..<40).map { _ -> Motion.Review.Change in
+            state = state &* 6_364_136_223_846_793_005 &+ 1_442_695_040_888_963_407
+            return Motion.Review.Change(amount: Double((state >> 33) % 1000) / 1000)
+        }
+        for window in [1, 2, 7, 38, 39, 40] {
+            let flags = Motion.Review.flags(changes, cuts: [], window: Cardinal(UInt(window)), spread: 1)
+            let alone = (1..<40).filter { frame in
+                let first = max(frame - window, 1) - 1
+                let near = Array(changes[first...min(frame + window, 39)])
+                return Motion.Review.flags(near, cuts: [], window: 40, spread: 1).contains(frame - first)
+            }
+            #expect(!flags.isEmpty && flags == alone)
+        }
+    }
 }

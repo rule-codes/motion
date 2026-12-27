@@ -26,41 +26,42 @@ extension Motion.Take.Written {
         length: UInt64,
         reading read: @escaping @Sendable (UInt64, Int) throws(Motion.Take.Error) -> [Byte]
     ) throws(Motion.Take.Error) -> Motion.Take {
-        let head = try read(0, Int(Swift.min(length, UInt64(Self.head))))
-        guard head.count >= 8, Array(head[0..<8]) == signature else { throw .foreign }
-        guard head.count >= 12 else { throw .truncated }
-        let version = UInt32(bytes: head[8..<12], endianness: .little) ?? 0
+        let head = try read(0, Int(clamping: Swift.min(length, UInt64(clamping: Self.head))))
+        guard head.starts(with: signature) else { throw .foreign }
+        guard let version = UInt32(bytes: head.dropFirst(8).prefix(4), endianness: .little) else { throw .truncated }
         guard version == Self.version else { throw .version(version) }
-        guard head.count == Self.head, length >= UInt64(Self.head + 8 + Self.foot) else { throw .truncated }
-        let end = length - UInt64(Self.foot)
+        guard head.count == Self.head, case (let end, false) = length.subtractingReportingOverflow(UInt64(clamping: Self.foot)),
+            end >= UInt64(clamping: Self.head &+ 8)
+        else { throw .truncated }
         let foot = try exactly(read, end, Self.foot)
-        guard Array(foot[40..<48]) == signature else { throw .truncated }
-        let start = number(foot, at: 0)
-        guard start >= UInt64(Self.head), start <= end - 8, end - start <= UInt64(Int.max) else { throw .index }
-        let index = try exactly(read, start, Int(end - start))
+        guard foot.dropFirst(40).elementsEqual(signature) else { throw .truncated }
+        guard let start = number(foot, at: 0), start >= UInt64(clamping: Self.head),
+            case (let rest, false) = end.subtractingReportingOverflow(start), let size = Int(exactly: rest), size >= 8
+        else { throw .index }
+        let index = try exactly(read, start, size)
         var hasher = NIST.FIPS.`180`.SHA256.Hasher()
         hasher.update(head)
         hasher.update(index)
-        guard hasher.finalize().bytes == Array(foot[8..<40]) else { throw .index }
-        let count = number(index, at: 0)
-        guard UInt64(index.count - 8) % UInt64(entry) == 0, count == UInt64(index.count - 8) / UInt64(entry) else { throw .index }
-        let rate: Rate
-        do throws(Rate.Error) {
-            rate = try Rate(Integer(number(head, at: 12)), per: Integer(number(head, at: 20)))
-        } catch {
-            throw .index
-        }
-        guard let width = UInt(exactly: number(head, at: 28)), let height = UInt(exactly: number(head, at: 36)) else { throw .index }
-        let (pixels, overflow) = width.multipliedReportingOverflow(by: height)
-        guard !overflow, pixels <= UInt(Int.max / 4) else { throw .index }
-        let entries = try (0..<Int(count)).map { (place: Int) throws(Motion.Take.Error) -> Entry in
-            let at = 8 + place * entry
-            let offset = number(index, at: at)
-            let length = number(index, at: at + 8)
-            guard offset >= UInt64(Self.head), length <= start, offset <= start - length,
-                let digest = NIST.FIPS.`180`.Digest(bytes: Array(index[(at + 16)..<(at + 48)]))
+        guard foot.dropFirst(8).prefix(32).elementsEqual(hasher.finalize().bytes) else { throw .index }
+        let entries = try stride(from: 8, to: index.count, by: entry).map { (place: Int) throws(Motion.Take.Error) -> Entry in
+            let entry = index.dropFirst(place)
+            guard let offset = number(entry, at: 0), offset >= UInt64(clamping: Self.head),
+                let length = number(entry, at: 8), case (let last, false) = offset.addingReportingOverflow(length), last <= start,
+                let length = Int(exactly: length),
+                let digest = NIST.FIPS.`180`.Digest(bytes: Array(entry.dropFirst(16).prefix(32)))
             else { throw .index }
             return Entry(offset: offset, length: length, digest: digest)
+        }
+        guard let count = number(index, at: 0), count == UInt64(clamping: entries.count),
+            let frequency = number(head, at: 12), let units = number(head, at: 20),
+            let width = number(head, at: 28).flatMap(UInt.init(exactly:)), let height = number(head, at: 36).flatMap(UInt.init(exactly:)),
+            case (let pixels, false) = width.multipliedReportingOverflow(by: height), pixels <= UInt.max >> 3
+        else { throw .index }
+        let rate: Rate
+        do throws(Rate.Error) {
+            rate = try Rate(Integer(frequency), per: Integer(units))
+        } catch {
+            throw .index
         }
         return take(entries, rate: rate, width: Cardinal(width), height: Cardinal(height), reading: read)
     }
@@ -73,10 +74,9 @@ extension Motion.Take.Written {
         reading read: @escaping @Sendable (UInt64, Int) throws(Motion.Take.Error) -> [Byte]
     ) -> Motion.Take {
         let frames = entries.enumerated().map { place, entry in
-            let position = Ordinal(UInt(place))
+            let position = Ordinal(place.magnitude)
             return Motion.Take.Frame(width: width, height: height, digest: entry.digest) { () throws(Motion.Take.Error) -> Raster<Pixel.BGRA> in
-                guard entry.length <= UInt64(Int.max) else { throw .index }
-                let compressed = try exactly(read, entry.offset, Int(entry.length))
+                let compressed = try exactly(read, entry.offset, entry.length)
                 return try raster(compressed, width: width, height: height, digest: entry.digest, at: position)
             }
         }
@@ -116,10 +116,7 @@ extension Motion.Take.Written {
 
     static func compressed(_ raster: Raster<Pixel.BGRA>) -> [Byte] {
         let bytes = raster.pixels.withUnsafeBytes { source in
-            unsafe [Byte](unsafeUninitializedCapacity: source.count) { target, count in
-                unsafe UnsafeMutableRawBufferPointer(target).copyMemory(from: source)
-                count = source.count
-            }
+            unsafe source.withMemoryRebound(to: Byte.self) { bytes in unsafe [Byte](bytes) }
         }
         return IETF.RFC.`1951`.compress(bytes, level: .fast)
     }
@@ -134,7 +131,7 @@ extension Motion.Take.Written {
         return bytes
     }
 
-    static func number(_ bytes: [Byte], at offset: Int) -> UInt64 {
-        UInt64(bytes: bytes[offset..<(offset + 8)], endianness: .little) ?? 0
+    static func number(_ bytes: some Swift.Collection<Byte>, at offset: Int) -> UInt64? {
+        UInt64(bytes: bytes.dropFirst(offset).prefix(8), endianness: .little)
     }
 }

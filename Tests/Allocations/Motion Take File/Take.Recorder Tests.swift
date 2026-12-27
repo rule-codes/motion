@@ -27,8 +27,7 @@
                 preconditionFailure("\(error)")
             }
         }()
-        // SAFETY: the counted suite is serialized, so one test at a time appends to this recorder.
-        nonisolated(unsafe) static let recorder: Motion.Take.Recorder = {
+        static func recorder() -> Motion.Take.Recorder {
             do throws(Motion.Take.Recorder.Error) {
                 let recorder = try Motion.Take.Recorder(to: recorderPath, rate: .thirty)
                 try recorder.append(recorderFrame)
@@ -36,7 +35,7 @@
             } catch {
                 preconditionFailure("\(error)")
             }
-        }()
+        }
 
         @Test
         func `Motion.Take.Recorder.init(to:rate:) opens the file`() {
@@ -49,22 +48,25 @@
         @Test
         func `Motion.Take.Recorder.append(_:) of a frame written before writes nothing`() {
             // CEILING: the index entry of the frame grows the writer's entries.
+            let recorder = Self.recorder()
             Self.record("Motion.Take.Recorder.append(_: Motion.Take.Frame)", expected: 3) {
-                do throws(Motion.Take.Recorder.Error) { Benchmark.consume(try Self.recorder.append(Self.recorderFrame)) } catch { Issue.record(error) }
+                do throws(Motion.Take.Recorder.Error) { Benchmark.consume(try recorder.append(Self.recorderFrame)) } catch { Issue.record(error) }
             }
         }
 
         @Test
         func `Motion.Take.Recorder.append(_:) of a raster written before writes nothing`() {
             // CEILING: the index entry of the frame grows the writer's entries.
+            let recorder = Self.recorder()
             Self.record("Motion.Take.Recorder.append(_: Raster<Pixel.BGRA>)", expected: 3) {
-                do throws(Motion.Take.Recorder.Error) { Benchmark.consume(try Self.recorder.append(Self.recorderRaster)) } catch { Issue.record(error) }
+                do throws(Motion.Take.Recorder.Error) { Benchmark.consume(try recorder.append(Self.recorderRaster)) } catch { Issue.record(error) }
             }
         }
 
         @Test
         func `Motion.Take.Recorder.count allocates nothing`() {
-            Self.record("Motion.Take.Recorder.count", expected: 0) { Benchmark.consume(Self.recorder.count) }
+            let recorder = Self.recorder()
+            Self.record("Motion.Take.Recorder.count", expected: 0) { Benchmark.consume(recorder.count) }
         }
 
         @Test

@@ -38,14 +38,14 @@ extension Motion {
 extension Motion.Take {
     public func position(at instant: Rational, outside: Edge = .empty) -> Ordinal? {
         guard let end = frames.indices.last else { return nil }
-        let last = UInt(end)
+        let last = end.magnitude
         guard instant >= .zero else { return outside == .extend ? .zero : nil }
         guard let index = rate.index(at: instant).exactly(UInt.self), index <= last else { return outside == .extend ? Ordinal(last) : nil }
         return Ordinal(index)
     }
 
     public func frame(at instant: Rational, outside: Edge = .empty) -> Frame? {
-        position(at: instant, outside: outside).map { frames[Int(bitPattern: $0)] }
+        position(at: instant, outside: outside).flatMap { frames.dropFirst(Int(clamping: Cardinal($0))).first }
     }
 }
 
@@ -61,8 +61,7 @@ extension Motion.Take {
 
     public init(written bytes: [Byte]) throws(Error) {
         self = try Written.take(length: UInt64(bytes.count)) { (offset: UInt64, count: Int) throws(Error) -> [Byte] in
-            let start = Int(clamping: Swift.min(offset, UInt64(bytes.count)))
-            return Array(bytes[start..<Swift.min(start + count, bytes.count)])
+            Array(bytes.dropFirst(Int(clamping: offset)).prefix(count))
         }
     }
 

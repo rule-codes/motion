@@ -44,11 +44,7 @@
                 throw .take(error)
             }
             guard !bytes.isEmpty else { return }
-            do throws(File.System.Write.Streaming.Error) {
-                try File.System.Write.Streaming.write(chunk: bytes.span, to: context)
-            } catch {
-                throw .file(error)
-            }
+            try write(bytes, last: false)
         }
 
         public func append(_ raster: Raster<Pixel.BGRA>) throws(Error) {
@@ -58,15 +54,18 @@
         @discardableResult
         public func finish() throws(Error) -> Motion.Take {
             guard open else { throw .finished }
-            let tail = writer.tail()
+            try write(writer.tail(), last: true)
+            open = false
+            return writer.take(reading: Motion.Take.reading(path))
+        }
+
+        func write(_ bytes: [Byte], last: Bool) throws(Error) {
             do throws(File.System.Write.Streaming.Error) {
-                try File.System.Write.Streaming.write(chunk: tail.span, to: context)
-                try File.System.Write.Streaming.commit(context)
+                try File.System.Write.Streaming.write(chunk: bytes.span, to: context)
+                if last { try File.System.Write.Streaming.commit(context) }
             } catch {
                 throw .file(error)
             }
-            open = false
-            return writer.take(reading: Motion.Take.reading(path))
         }
     }
 #endif
