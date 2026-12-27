@@ -19,5 +19,12 @@
     "claim": "unreachable",
     "reason": "The end of the function after the do and its catch, of which the one returns and the other never does: the function is private and is called in this file only, with the constants 24000 over 1001, 30000 over 1001 and 30 over 1. All are above zero, which is all that Rate asks, and the compiler asks for the catch because its initializer throws.",
     "writer": 9774
+  },
+  {
+    "place": "Sources/Motion Reel/Motion.Reel.swift Motion.Reel.rate unrun",
+    "digest": "3ae611f97be9a0c1",
+    "claim": "unreachable",
+    "reason": "The catch of `Rate(_:per:)`: the numerator and the denominator are those of the frequency of a Rate, which are both above zero, and the step is `Swift.max(UInt(step), 1)`, at least 1, so the count and the units handed over are above zero, which is all that Rate asks. The compiler asks for the catch because its initializer throws.",
+    "writer": 9928
   }
 ]

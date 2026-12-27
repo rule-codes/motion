@@ -44,8 +44,8 @@
         static let reelFailure = Motion.Hosting.Picture.Frames.Error.sheet(.count)
 
         @Test
-        func `Motion.Reel.init(_:over:parts:layers:) sequences the parts`() {
-            // CEILING: the stack of the parts shown.
+        func `Motion.Reel.init(_:over:parts:layers:) keeps the parts`() {
+            // CEILING: the reel is made through its unspecialized generic code.
             Self.record("Motion.Reel.init(_:over:parts:layers:)", expected: 100) { Benchmark.consume(Motion.Reel<Int>(Self.reel.format, parts: Self.reel.parts, layers: Self.reel.layers)) }
         }
 
@@ -59,7 +59,7 @@
 
         @Test
         func `Motion.Reel.place(of:) is counted`() {
-            // CEILING: the frame's centre is found in Rational and Integer arithmetic and looked up in the timeline (rule-codes/rate, rule-codes/timeline).
+            // CEILING: the parts are walked through unspecialized generic code of the reel.
             Self.record("Motion.Reel.place(of:)", expected: 86) { Benchmark.consume(Self.reel.place(of: 3)) }
         }
 
