@@ -26,5 +26,19 @@
     "claim": "unreachable",
     "reason": "The catch of `Rate(_:per:)`: the numerator and the denominator are those of the frequency of a Rate, which are both above zero, and the step is `Swift.max(UInt(step), 1)`, at least 1, so the count and the units handed over are above zero, which is all that Rate asks. The compiler asks for the catch because its initializer throws.",
     "writer": 9928
+  },
+  {
+    "place": "Sources/Motion Picture/Motion.Hosting.Picture.Frames.Form.swift working unseen",
+    "digest": "8478ac7866dbb6b8-8db7b4be5620e8e5",
+    "claim": "safe",
+    "reason": "The capacity asked is Int(clamping: count). The guard above goes on only where count times the stride of a pixel is an Int, so count is an Int too, not negative and not clamped. The closure sets initialized to that same number, so it is within the capacity, after copyMemory has filled as many pixels: values.count == size, and size is count times the stride.",
+    "writer": 9928
+  },
+  {
+    "place": "Sources/Motion Picture/Motion.Hosting.Picture.Frames.Form.swift working unseen",
+    "digest": "7484aa05e8643ffc-8db7b4be5620e8e5",
+    "claim": "safe",
+    "reason": "copyMemory needs a target at least as long as its source. The source is values, whose length the guard above holds equal to size, and size is count times the stride of a pixel. The target is the memory of the capacity asked in the line above, count pixels, so it has the same length in bytes.",
+    "writer": 9928
   }
 ]

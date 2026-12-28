@@ -41,8 +41,10 @@
                 } else {
                     await Self.stretch(positions, frames, form, recent)
                 }
-            let stretch = try drawn.get()
-            keep(stretch, from: place)
+            switch drawn {
+            case .success(let stretch): keep(stretch, from: place)
+            case .failure(let error): throw error
+            }
             return kept(at: place)
         }
 

@@ -104,7 +104,10 @@
                 }
                 return .success(all)
             }
-            return try made.get().compactMap { $0 }
+            switch made {
+            case .success(let all): return all.compactMap { $0 }
+            case .failure(let error): throw error
+            }
         }
 
         func made(at position: Ordinal) async throws(Error) -> Picture::Picture {
@@ -184,8 +187,11 @@
             }
             var hasher = NIST.FIPS.`180`.SHA256.Hasher()
             for (_, key) in keys {
-                guard let key = try key.get() else { return nil }
-                hasher.update([Byte](utf8: key.hex))
+                switch key {
+                case .success(let key?): hasher.update([Byte](utf8: key.hex))
+                case .success(nil): return nil
+                case .failure(let error): throw error
+                }
             }
             return File.Cache.Key(digest: hasher.finalize())
         }

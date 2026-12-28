@@ -240,10 +240,10 @@
             }
             var printed: [Ordinal: [Byte]] = [:]
             for (position, tile) in zip(wanted, drawn) {
-                do throws(W3C.PNG.Image.Error) {
-                    printed[position] = try tile.still?.get()
-                } catch {
-                    throw .png(error)
+                switch tile.still {
+                case .success(let bytes): printed[position] = bytes
+                case .failure(let error): throw .png(error)
+                case nil: continue
                 }
             }
             let names = proof.pictures.keys.sorted()
@@ -256,7 +256,7 @@
                 workers: workers,
                 store: store,
                 drawing: answer
-            ) { position, _ in reel.scaled(Picture::Picture(pictures.dropFirst(Int(clamping: Cardinal(position))).prefix(1).flatMap(\.elements))) }
+            ) { position, _ in reel.scaled(Picture::Picture(pictures.dropFirst(Swift.max(Int(clamping: Cardinal(position)), 0)).prefix(1).flatMap(\.elements))) }
             let made: [Result<[Byte], W3C.PNG.Image.Error>]
             do throws(Motion.Hosting.Picture.Frames.Error) {
                 made = try await alone.drawn(names.indices.map { Ordinal($0.magnitude) }, as: .png)
@@ -265,10 +265,9 @@
             }
             var drawnAlone: [Swift.String: [Byte]] = [:]
             for (name, result) in zip(names, made) {
-                do throws(W3C.PNG.Image.Error) {
-                    drawnAlone[name] = try result.get()
-                } catch {
-                    throw .png(error)
+                switch result {
+                case .success(let bytes): drawnAlone[name] = bytes
+                case .failure(let error): throw .png(error)
                 }
             }
             return Prints(sheets: sheets, stills: printed, pictures: drawnAlone)

@@ -130,7 +130,7 @@
                 var bytes: [Byte] = []
                 bytes.reserveCapacity(memory.count &+ 16)
                 write(raster.width, raster.height, into: &bytes)
-                unsafe bytes.append(contentsOf: memory.bindMemory(to: Byte.self))
+                unsafe bytes.append(bitPatterns: memory)
                 return bytes
             }
         }

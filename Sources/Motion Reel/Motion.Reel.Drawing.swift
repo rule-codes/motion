@@ -14,7 +14,10 @@
 
     extension Motion.Reel.Drawing {
         func picture(_ frame: Motion.Reel<Key>.Frame, keeping kept: Picture::Picture.Kept) throws(Typesetting.Error) -> Picture::Picture {
-            try result(in: kept).get()(frame, kept)
+            switch result(in: kept) {
+            case .success(let picture): try picture(frame, kept)
+            case .failure(let error): throw error
+            }
         }
 
         func failed(in kept: Picture::Picture.Kept) -> Bool {
