@@ -199,6 +199,8 @@ let package = Package(
                 .target(name: "Motion"),
                 .target(name: "Motion Take File"),
                 .product(name: "File System", package: "file-system"),
+                .product(name: "Path", package: "path"),
+                .product(name: "Path Foundation Integration", package: "path"),
             ]
         ),
         .testTarget(

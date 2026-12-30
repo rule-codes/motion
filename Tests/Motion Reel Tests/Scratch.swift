@@ -1,5 +1,6 @@
 #if Timeline
     import Foundation
+    import Path
     import Testing
 
     struct Scratch: SuiteTrait, TestTrait, TestScoping {
@@ -28,7 +29,7 @@
         }
 
         static func path(_ suffix: String = "") -> String {
-            url(suffix).path(percentEncoded: false)
+            url(suffix).file.string
         }
     }
 

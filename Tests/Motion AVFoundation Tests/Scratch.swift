@@ -25,10 +25,6 @@ struct Scratch: SuiteTrait, TestTrait, TestScoping {
         guard let root else { preconditionFailure("a test that writes files runs in a suite marked .scratch") }
         return root.appending(path: UUID().uuidString + suffix)
     }
-
-    static func path(_ suffix: String = "") -> String {
-        url(suffix).path(percentEncoded: false)
-    }
 }
 
 extension Trait where Self == Scratch {
