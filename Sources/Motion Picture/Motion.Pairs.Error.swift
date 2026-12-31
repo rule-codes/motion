@@ -4,7 +4,7 @@
     public import Picture_PNG
 
     extension Motion.Pairs {
-        public enum Error: Swift.Error, Sendable {
+        public enum Error: Swift.Error {
             case sheet(Raster<Picture::Picture.Pixel>.Error)
 
             case label(Typesetting.Error)

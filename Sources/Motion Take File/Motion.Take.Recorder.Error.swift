@@ -3,7 +3,7 @@
     public import Motion
 
     extension Motion.Take.Recorder {
-        public enum Error: Swift.Error, Sendable {
+        public enum Error: Swift.Error {
             case take(Motion.Take.Error)
 
             case file(File.System.Write.Streaming.Error)

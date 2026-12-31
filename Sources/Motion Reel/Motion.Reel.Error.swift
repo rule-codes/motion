@@ -5,7 +5,7 @@
     public import Picture_PNG
 
     extension Motion.Reel {
-        public enum Error: Swift.Error, Sendable, Equatable {
+        public enum Error: Swift.Error, Equatable {
             case building(Key, Typesetting.Error)
 
             case outside(Ordinal)

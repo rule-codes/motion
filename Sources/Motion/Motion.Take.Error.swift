@@ -1,5 +1,5 @@
 extension Motion.Take {
-    public enum Error: Swift.Error, Sendable, Hashable {
+    public enum Error: Swift.Error, Hashable {
         case size(Ordinal)
 
         case rate

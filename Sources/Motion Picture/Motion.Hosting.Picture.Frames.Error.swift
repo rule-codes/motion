@@ -3,7 +3,7 @@
     public import Picture
 
     extension Motion.Hosting.Picture.Frames {
-        public enum Error: Swift.Error, Sendable, Equatable {
+        public enum Error: Swift.Error, Equatable {
             case renderer(Picture::Picture.Renderer.Error, at: Ordinal)
 
             case building(Typesetting.Error, at: Ordinal)
