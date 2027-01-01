@@ -238,7 +238,7 @@ let package = Package(
                 .target(name: "Motion SwiftUI AppKit"),
                 .target(name: "Motion Fixture"),
                 .product(name: "Raster CoreGraphics", package: "raster"),
-                .product(name: "Standard Library Extensions Test Support", package: "standard-library-extensions"),
+                .product(name: "Standard Library Extensions Test Support", package: "standard-library-extensions", condition: .when(traits: ["Window"])),
             ]
         ),
         .target(
