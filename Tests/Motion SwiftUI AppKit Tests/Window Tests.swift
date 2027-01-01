@@ -15,7 +15,6 @@
         @MainActor
         @Suite(
             .enabled(if: CGPreflightScreenCaptureAccess(), "needs Screen Recording permission"),
-            .serialized,
             .hang,
             .deadline(.seconds(300))
         )
@@ -58,10 +57,10 @@
             }
 
             @Test func `captures of one size reuse one window`() async throws {
-                Motion.Hosting.Window.forget()
-                let before = Motion.Hosting.Window.opened
-                for shade in [0.2, 0.5, 0.8] { _ = try #require(await Motion.Hosting.Window.raster(Color(white: shade), width: 64, height: 36)) }
-                #expect(Motion.Hosting.Window.opened - before == 1)
+                let kept = Motion.Hosting.Window.Kept()
+                for shade in [0.2, 0.5, 0.8] { _ = try #require(await kept.raster(Color(white: shade), width: 64, height: 36)) }
+                #expect(kept.opened == 1)
+                kept.forget()
             }
 
             @Test func `the picture is captured pixel for pixel: alternate one-pixel rows come back exact, to the last row`() async throws {
@@ -97,10 +96,12 @@
             }
 
             @Test func `a view's own state starts fresh in every frame`() async throws {
-                let first = try #require(await Motion.Hosting.Window.raster(Remembering(shade: 0.1), width: 320, height: 180))
-                let later = try #require(await Motion.Hosting.Window.raster(Remembering(shade: 0.9), width: 320, height: 180))
-                Motion.Hosting.Window.forget()
-                let alone = try #require(await Motion.Hosting.Window.raster(Remembering(shade: 0.9), width: 320, height: 180))
+                let kept = Motion.Hosting.Window.Kept()
+                let first = try #require(await kept.raster(Remembering(shade: 0.1), width: 320, height: 180))
+                let later = try #require(await kept.raster(Remembering(shade: 0.9), width: 320, height: 180))
+                kept.forget()
+                let alone = try #require(await kept.raster(Remembering(shade: 0.9), width: 320, height: 180))
+                kept.forget()
                 #expect(first != later)
                 #expect(later == alone)
             }

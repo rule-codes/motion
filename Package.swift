@@ -295,7 +295,6 @@ let package = Package(
                 .product(name: "File System", package: "file-system"),
                 .product(name: "Thread", package: "thread", condition: .when(traits: ["Metal"])),
                 .product(name: "Test Apple", package: "test"),
-                .product(name: "IETF RFC 1951", package: "ietf-rfc-1951"),
                 .product(name: "Standard Library Extensions Test Support", package: "standard-library-extensions"),
             ]
         ),

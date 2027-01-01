@@ -104,8 +104,8 @@
     extension Motion.Hosting.Live {
         public func frame(_ change: (Ordinal) -> Void = { _ in }) async throws(Error) -> Raster<Pixel.BGRA> {
             guard !closed else { throw .closed }
-            await Motion.Hosting.Window.turn()
-            defer { Motion.Hosting.Window.done() }
+            await Motion.Hosting.Window.kept.turn()
+            defer { Motion.Hosting.Window.kept.done() }
             let frame = position
             let next = frame.successor.saturating()
             do throws(Clock.Interposed.Error) {

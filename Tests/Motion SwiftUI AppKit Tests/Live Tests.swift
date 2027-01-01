@@ -13,7 +13,6 @@
         @MainActor
         @Suite(
             .enabled(if: CGPreflightScreenCaptureAccess(), "needs Screen Recording permission"),
-            .serialized,
             .hang,
             .deadline(.seconds(300))
         )
