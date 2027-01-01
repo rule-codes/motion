@@ -10,11 +10,12 @@
     import IETF_RFC_1951
     import Picture_PNG
     import Test_Apple
+    import Standard_Library_Extensions_Test_Support
     import Testing
     import Foundation
     import Synchronization
 
-    @Suite(.timeLimit(.minutes(3)), .deadline(.seconds(180)), .scratch) struct `Frames Tests` {
+    @Suite(.hang, .deadline(.seconds(180)), .scratch) struct `Frames Tests` {
         typealias Tests = `Picture Tests`
 
         static let width: Cardinal = 48

@@ -5,11 +5,12 @@
     import Motion
     import Raster_CoreGraphics
     import Test_Apple
+    import Standard_Library_Extensions_Test_Support
     import Testing
 
     @testable import Motion_AVFoundation
 
-    @Suite(.timeLimit(.minutes(10)), .serialized, .deadline(.seconds(600)), .scratch) struct `Encoding Tests` {
+    @Suite(.hang, .serialized, .deadline(.seconds(600)), .scratch) struct `Encoding Tests` {
         static func gradient(_ index: Ordinal, width: Int = 320, height: Int = 180) -> Raster<Pixel.BGRA>? {
             let shift = (Int(exactly: index) ?? 0) * 8
             var bytes = [UInt8](repeating: 255, count: width * height * 4)

@@ -2,11 +2,12 @@
     import CoreGraphics
     import Motion
     import Test_Apple
+    import Standard_Library_Extensions_Test_Support
     import Testing
 
     @testable import Motion_SwiftUI_AppKit
 
-    @MainActor @Suite(.serialized, .timeLimit(.minutes(1)), .deadline(.seconds(120)))
+    @MainActor @Suite(.serialized, .hang, .deadline(.seconds(120)))
     struct `Wait Tests` {
         @Test func `a capture that throws ends the frame there, with what it threw, and no further capture is taken`() async {
             var shots = 0

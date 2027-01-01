@@ -2,9 +2,10 @@
     import File_System
     import Motion
     import Motion_Take_File
+    import Standard_Library_Extensions_Test_Support
     import Testing
 
-    @Suite(.timeLimit(.minutes(1)), .scratch) struct `Recorder Tests` {
+    @Suite(.hang, .scratch) struct `Recorder Tests` {
         static func raster(seed: Int, width: Int = 16, height: Int = 9) throws -> Raster<Pixel.BGRA> {
             let bytes = (0..<(width * height)).flatMap { index -> [UInt8] in
                 let alpha = UInt8(truncatingIfNeeded: 96 + (index * 3 + seed) % 160)

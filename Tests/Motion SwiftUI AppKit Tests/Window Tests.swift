@@ -6,6 +6,7 @@
     import Raster_CoreGraphics
     import SwiftUI
     import Test_Apple
+    import Standard_Library_Extensions_Test_Support
     import Testing
 
     @testable import Motion_SwiftUI_AppKit
@@ -15,7 +16,7 @@
         @Suite(
             .enabled(if: CGPreflightScreenCaptureAccess(), "needs Screen Recording permission"),
             .serialized,
-            .timeLimit(.minutes(4)),
+            .hang,
             .deadline(.seconds(300))
         )
         struct `Window Tests` {
@@ -84,7 +85,7 @@
                 #expect(await Motion.Hosting.Window.raster(Color.white, width: 160, height: Cardinal(UInt(Int32.max) + 1)) == nil)
             }
 
-            @Test func `a live animation is frozen, so it captures the same raster every time`() async throws {
+            @Test(.bug("https://github.com/rule-codes/motion/issues/15")) func `a live animation is frozen, so it captures the same raster every time`() async throws {
                 let spinning = ZStack {
                     Color.white
                     ProgressView().controlSize(.large)

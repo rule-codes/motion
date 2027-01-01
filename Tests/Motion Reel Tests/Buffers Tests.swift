@@ -11,11 +11,12 @@
         import File_Cache
         import File_System
         import Test_Apple
+        import Standard_Library_Extensions_Test_Support
         import Testing
         import Synchronization
         import Thread
 
-        @Suite(.timeLimit(.minutes(3)), .deadline(.seconds(180)), .scratch) struct `Buffers Tests` {
+        @Suite(.hang, .deadline(.seconds(180)), .scratch) struct `Buffers Tests` {
             static func raster(_ frame: Motion.Encoding.Frame?, width: Int, height: Int) throws -> Raster<Pixel.BGRA> {
                 let frame = try #require(frame)
                 return try #require(frame.raster(width: Cardinal(UInt(width)), height: Cardinal(UInt(height))))

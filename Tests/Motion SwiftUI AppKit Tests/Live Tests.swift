@@ -6,6 +6,7 @@
     import Motion_SwiftUI_AppKit
     import SwiftUI
     import Test_Apple
+    import Standard_Library_Extensions_Test_Support
     import Testing
 
     extension `Screen Tests` {
@@ -13,7 +14,7 @@
         @Suite(
             .enabled(if: CGPreflightScreenCaptureAccess(), "needs Screen Recording permission"),
             .serialized,
-            .timeLimit(.minutes(4)),
+            .hang,
             .deadline(.seconds(300))
         )
         struct `Live Tests` {

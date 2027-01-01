@@ -65,6 +65,7 @@ let package = Package(
         .package(url: "https://github.com/rule-codes/signal", branch: "main"),
         .package(url: "https://github.com/rule-codes/timeline", branch: "main"),
         .package(url: "https://github.com/rule-codes/product", branch: "main", traits: ["Macro"]),
+        .package(url: "https://github.com/rule-codes/standard-library-extensions", branch: "main"),
     ],
     targets: [
         .target(
@@ -191,6 +192,7 @@ let package = Package(
                 .product(name: "File System", package: "file-system"),
                 .product(name: "IETF RFC 1951", package: "ietf-rfc-1951"),
                 .product(name: "Byte", package: "byte"),
+                .product(name: "Standard Library Extensions Test Support", package: "standard-library-extensions"),
             ]
         ),
         .testTarget(
@@ -201,6 +203,7 @@ let package = Package(
                 .product(name: "File System", package: "file-system"),
                 .product(name: "Path", package: "path"),
                 .product(name: "Path Foundation Integration", package: "path"),
+                .product(name: "Standard Library Extensions Test Support", package: "standard-library-extensions"),
             ]
         ),
         .testTarget(
@@ -216,6 +219,7 @@ let package = Package(
                 .product(name: "Raster CoreGraphics", package: "raster"),
                 .product(name: "Signal", package: "signal"),
                 .product(name: "ITU T H 273", package: "itu-t-h-273"),
+                .product(name: "Standard Library Extensions Test Support", package: "standard-library-extensions"),
             ]
         ),
         .testTarget(
@@ -234,6 +238,7 @@ let package = Package(
                 .target(name: "Motion SwiftUI AppKit"),
                 .target(name: "Motion Fixture"),
                 .product(name: "Raster CoreGraphics", package: "raster"),
+                .product(name: "Standard Library Extensions Test Support", package: "standard-library-extensions"),
             ]
         ),
         .target(
@@ -291,6 +296,7 @@ let package = Package(
                 .product(name: "Thread", package: "thread", condition: .when(traits: ["Metal"])),
                 .product(name: "Test Apple", package: "test"),
                 .product(name: "IETF RFC 1951", package: "ietf-rfc-1951"),
+                .product(name: "Standard Library Extensions Test Support", package: "standard-library-extensions"),
             ]
         ),
     ],

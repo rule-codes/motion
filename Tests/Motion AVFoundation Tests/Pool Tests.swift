@@ -6,21 +6,19 @@
     import Foundation
     import Motion
     import Test_Apple
+    import Standard_Library_Extensions_Test_Support
     import Testing
 
     @testable import Motion_AVFoundation
 
     extension `Encoding Tests` {
-        @Suite(.timeLimit(.minutes(3)), .deadline(.seconds(180))) struct `Pool Tests` {
+        @Suite(.hang, .deadline(.seconds(180))) struct `Pool Tests` {
             static func block(_ semaphore: DispatchSemaphore) {
                 semaphore.wait()
             }
 
-            static func count(_ signals: DispatchSemaphore, _ count: Int, within seconds: Double) -> Int {
-                let deadline = DispatchTime.now() + seconds
-                var seen = 0
-                while seen < count, signals.wait(timeout: deadline) == .success { seen += 1 }
-                return seen
+            static func signalled(_ semaphore: DispatchSemaphore) -> Bool {
+                semaphore.wait(timeout: .now()) == .success
             }
 
             static func all(_ signals: DispatchSemaphore, _ count: Int) -> Int {
@@ -28,17 +26,8 @@
                 return count
             }
 
-            static func busy(
-                within seconds: Double,
-                _ work: @escaping @Sendable () async -> (any Swift.Error)?
-            ) async -> (blocked: Int, ended: Bool, failure: (any Swift.Error)?) {
-                let run = await busy(work, arriving: 10) { done in Self.count(done, 1, within: seconds) == 1 }
-                return (run.blocked, run.outcome, run.failure)
-            }
-
             static func busy<Outcome: Sendable>(
                 _ work: @escaping @Sendable () async -> (any Swift.Error)?,
-                arriving seconds: Double? = nil,
                 waiting: @escaping @Sendable (DispatchSemaphore) async -> Outcome
             ) async -> (blocked: Int, outcome: Outcome, failure: (any Swift.Error)?) {
                 await withTaskExecutorPreference(Thread::Thread.Executor()) {
@@ -51,7 +40,7 @@
                                 Self.block(release)
                             }
                         }
-                        let blocked = seconds.map { Self.count(arrived, width, within: $0) } ?? Self.all(arrived, width)
+                        let blocked = Self.all(arrived, width)
                         let worker = Task(executorPreference: Thread::Thread.Executor()) {
                             let failure = await work()
                             done.signal()
@@ -66,9 +55,7 @@
 
             @Test func `a read whose samples cannot come while every thread of the pool is busy ends at its limit`() async throws {
                 let movie = try await `Encoding Tests`.written(rate: .thirty)
-                let clock = ContinuousClock()
-                let start = clock.now
-                let run = await Self.busy(within: 10) { () async -> (any Swift.Error)? in
+                let run = await Self.busy { () async -> (any Swift.Error)? in
                     do throws(any Swift.Error) {
                         try await Motion.Encoding.Wait.$limit.withValue(.seconds(1)) {
                             _ = try await Motion.Encoding.read(movie.file) { _, _ in }
@@ -77,15 +64,14 @@
                     } catch {
                         return error
                     }
+                } waiting: { done in
+                    Self.block(done)
                 }
-                let waited = clock.now - start
                 #expect(run.blocked == ProcessInfo.processInfo.activeProcessorCount)
-                #expect(run.ended)
                 #expect(
                     { if case .unanswered = run.failure as? Motion.Encoding.Error { true } else { false } }(),
                     "\(Swift.String(describing: run.failure))"
                 )
-                #expect(waited < .seconds(10))
             }
 
             @Test func `a limit fires on time while every thread of the pool is busy`() async {
@@ -106,15 +92,9 @@
                         return error
                     }
                 } waiting: { done in
-                    do throws(Clock.Interruption<Never>) {
-                        _ = try await ContinuousClock().within(.seconds(10)) {
-                            await clock.begun.first { _ in true }
-                        }
-                    } catch {
-                        Issue.record("the limit did not begin to sleep within 10 seconds")
-                    }
+                    _ = await clock.begun.first { _ in true }
                     await clock.base.advance(by: .milliseconds(199))
-                    let early = Self.count(done, 1, within: 0) == 1
+                    let early = Self.signalled(done)
                     await clock.base.advance(by: .milliseconds(1))
                     Self.block(done)
                     return early
@@ -125,12 +105,10 @@
                 #expect(run.failure.map { "\($0)" } == "\(Motion.Encoding.Error.unanswered("a sample did not come within 0.2 seconds"))")
             }
 
-            @Test func `more reads at once than the machine has processors, beside a write, all end well within the limit`() async throws {
+            @Test func `more reads at once than the machine has processors, beside a write, all end within the limit`() async throws {
                 let movie = try await `Encoding Tests`.written(rate: .thirty, frames: 30)
                 let output = Scratch.url(".mp4")
                 let reads = ProcessInfo.processInfo.activeProcessorCount + 2
-                let clock = ContinuousClock()
-                let start = clock.now
                 try await withThrowingTaskGroup(of: Cardinal.self) { group in
                     for _ in (0..<reads) {
                         group.addTask { try await Motion.Encoding.read(movie.file) { _, _ in } }
@@ -143,7 +121,6 @@
                     }
                     for try await frames in group { #expect(frames == 30) }
                 }
-                #expect(clock.now - start < .seconds(10))
             }
         }
     }

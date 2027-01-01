@@ -5,12 +5,13 @@
         import Motion
         import Signal
         import Test_Apple
+        import Standard_Library_Extensions_Test_Support
         import Testing
 
         @testable import Motion_AVFoundation
 
         extension `Encoding Tests` {
-            @Suite(.timeLimit(.minutes(3)), .deadline(.seconds(180))) struct `Sound Tests` {
+            @Suite(.hang, .deadline(.seconds(180))) struct `Sound Tests` {
                 static func directory() throws -> URL {
                     let url = Scratch.url()
                     try FileManager.default.createDirectory(at: url, withIntermediateDirectories: false)

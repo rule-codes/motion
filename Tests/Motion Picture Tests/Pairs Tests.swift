@@ -10,9 +10,10 @@
     import Picture_Coder
     import Picture_PNG
     import Test_Apple
+    import Standard_Library_Extensions_Test_Support
     import Testing
 
-    @Suite(.timeLimit(.minutes(3)), .deadline(.seconds(180)), .scratch) struct `Pairs Tests` {
+    @Suite(.hang, .deadline(.seconds(180)), .scratch) struct `Pairs Tests` {
         typealias Tests = `Picture Tests`
 
         @Test func `the instants are every step from zero before the end, in sheets of a count`() throws {

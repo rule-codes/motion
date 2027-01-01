@@ -1,8 +1,9 @@
 #if Window && canImport(AppKit)
     import Test_Apple
+    import Standard_Library_Extensions_Test_Support
     import Testing
 
-    @Suite(.timeLimit(.minutes(2)), .deadline(.seconds(120))) struct `Clock Tests` {
+    @Suite(.hang, .deadline(.seconds(120))) struct `Clock Tests` {
         @Test func `a frame starts at its exact time cut to whole nanoseconds, so 30000 frames at 29.97 end at 1001 seconds`() async {
             let found = await Fixture.run(["frames"], inserting: true)
             #expect(found["status"] == ["exit 0"] && found["stderr"] == nil, "\(found["status"] ?? []) \(found["stderr"] ?? [])")

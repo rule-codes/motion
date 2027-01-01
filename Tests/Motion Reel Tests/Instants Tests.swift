@@ -3,9 +3,10 @@
     import Motion_Reel
     import Picture
     import Test_Apple
+    import Standard_Library_Extensions_Test_Support
     import Testing
 
-    @Suite(.timeLimit(.minutes(3)), .deadline(.seconds(180))) struct `Instants Tests` {
+    @Suite(.hang, .deadline(.seconds(180))) struct `Instants Tests` {
         @Test func `a reel's frames at instants are the frames its hosting draws, and nothing past its end`() async throws {
             let part = Motion.Reel<String>.Part("a", frames: 3) { frame in
                 [Drawn.rectangle(Double(Int(bitPattern: frame.position)), 1, 2, 2, .black)]

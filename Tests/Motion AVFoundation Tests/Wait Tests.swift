@@ -1,22 +1,24 @@
 #if Encoding && canImport(AVFoundation)
     import AVFoundation
+    import Clock_Concurrency
     import Dispatch
     import Thread
     import Foundation
     import Motion
     import Test_Apple
+    import Standard_Library_Extensions_Test_Support
     import Testing
 
     @testable import Motion_AVFoundation
 
     extension `Encoding Tests` {
-        @Suite(.timeLimit(.minutes(3)), .deadline(.seconds(180))) struct `Wait Tests` {
+        @Suite(.hang, .deadline(.seconds(180))) struct `Wait Tests` {
             static func block(_ semaphore: DispatchSemaphore) {
                 semaphore.wait()
             }
 
-            static func signalled(_ semaphore: DispatchSemaphore, within seconds: Double) -> Bool {
-                semaphore.wait(timeout: .now() + seconds) == .success
+            static func signalled(_ semaphore: DispatchSemaphore) -> Bool {
+                semaphore.wait(timeout: .now()) == .success
             }
 
             static func unanswered(_ failure: Motion.Encoding.Error) -> Bool {
@@ -25,53 +27,58 @@
             }
 
             @Test func `an answer within the limit is given, and the wait ends with it, not with the limit`() async throws {
-                let clock = ContinuousClock()
-                let start = clock.now
-                let answer = try await Motion.Encoding.Wait.answer("seven", on: Thread::Thread.Executor()) { 7 }
+                let answer = try await Motion.Encoding.Wait.$clock.withValue(Clock.Test()) {
+                    try await Motion.Encoding.Wait.answer("seven", on: Thread::Thread.Executor()) { 7 }
+                }
                 #expect(answer == 7)
-                #expect(clock.now - start < .seconds(5))
             }
 
             @Test func `a call that blocks its thread past the limit fails at the limit, naming what was waited for, and is left behind`() async throws {
                 let held = DispatchSemaphore(value: 0)
                 let stopped = DispatchSemaphore(value: 0)
-                let clock = ContinuousClock()
-                let start = clock.now
-                await #expect(throws: Motion.Encoding.Error.unanswered("a sample did not come within 0.15 seconds")) {
-                    try await Motion.Encoding.Wait.$limit.withValue(.milliseconds(150)) {
-                        try await Motion.Encoding.Wait.answer(
-                            "a sample",
-                            on: Thread::Thread.Executor(),
-                            stop: { stopped.signal() },
-                            {
-                                Self.block(held)
-                                return 7
+                let clock = `Encoding Tests`.`Pool Tests`.Armed()
+                let call = Task {
+                    await #expect(throws: Motion.Encoding.Error.unanswered("a sample did not come within 0.15 seconds")) {
+                        try await Motion.Encoding.Wait.$clock.withValue(clock) {
+                            try await Motion.Encoding.Wait.$limit.withValue(.milliseconds(150)) {
+                                try await Motion.Encoding.Wait.answer(
+                                    "a sample",
+                                    on: Thread::Thread.Executor(),
+                                    stop: { stopped.signal() },
+                                    {
+                                        Self.block(held)
+                                        return 7
+                                    }
+                                )
                             }
-                        )
+                        }
                     }
                 }
-                let waited = clock.now - start
-                #expect(waited >= .milliseconds(140) && waited < .seconds(2))
-                #expect(Self.signalled(stopped, within: 1))
+                _ = await clock.begun.first { _ in true }
+                await clock.base.advance(by: .milliseconds(149))
+                #expect(!Self.signalled(stopped), "the limit fired before the clock reached it")
+                await clock.base.advance(by: .milliseconds(1))
+                _ = await call.value
+                #expect(Self.signalled(stopped))
                 held.signal()
             }
 
             @Test func `a limit of no time fails at once and starts nothing`() async {
                 let started = DispatchSemaphore(value: 0)
+                let executor = Thread::Thread.Executor()
                 await #expect(throws: Motion.Encoding.Error.unanswered("a load did not come within 0.0 seconds")) {
                     try await Motion.Encoding.Wait.$limit.withValue(.zero) {
-                        try await Motion.Encoding.Wait.answer("a load", on: Thread::Thread.Executor()) { started.signal() }
+                        try await Motion.Encoding.Wait.answer("a load", on: executor) { started.signal() }
                     }
                 }
-                #expect(!Self.signalled(started, within: 0.2))
+                await Task(executorPreference: executor) {}.value
+                #expect(!Self.signalled(started))
             }
 
             @Test func `every read, inspection, score, reduction and write fails with unanswered when its waits have no time`() async throws {
                 let movie = try await `Encoding Tests`.written(rate: .thirty)
                 let sound = try `Encoding Tests`.`Score Tests`.tone(seconds: 1)
                 let output = { Scratch.url(".mp4") }
-                let clock = ContinuousClock()
-                let start = clock.now
                 await Motion.Encoding.Wait.$limit.withValue(.zero) {
                     do throws(Motion.Encoding.Error) {
                         _ = try await Motion.Encoding.Inspection(of: movie.file)
@@ -124,7 +131,6 @@
                         #expect(Self.unanswered(error), "\(error)")
                     }
                 }
-                #expect(clock.now - start < .seconds(5))
             }
 
             @Test func `a decoding made in time fails with unanswered when its frames have no time`() async throws {

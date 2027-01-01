@@ -10,10 +10,11 @@
     import Picture_Store
     import Synchronization
     import Test_Apple
+    import Standard_Library_Extensions_Test_Support
     import Testing
     import Timeline
 
-    @Suite(.timeLimit(.minutes(3)), .deadline(.seconds(180)), .scratch) struct `Reel Tests` {
+    @Suite(.hang, .deadline(.seconds(180)), .scratch) struct `Reel Tests` {
         typealias Tests = Drawn
         typealias Reel = Motion.Reel<String>
 

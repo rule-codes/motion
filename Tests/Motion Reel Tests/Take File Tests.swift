@@ -5,6 +5,7 @@
     import Motion_Reel
     import Motion_Take_File
     import Picture
+    import Standard_Library_Extensions_Test_Support
     import Testing
 
     extension `Take Tests` {
@@ -13,7 +14,7 @@
             at: 2
         )
 
-        @Test(.timeLimit(.minutes(1))) func `a damaged frame of a take file drawn in a reel fails with the frame's position and the take's own reason`() async throws {
+        @Test(.hang) func `a damaged frame of a take file drawn in a reel fails with the frame's position and the take's own reason`() async throws {
             let take = try Self.take([0, 1, 2], rate: .ntsc)
             let directory = try File.Path(validating: Scratch.path())
             try File.Directory(directory).create.recursive()

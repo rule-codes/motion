@@ -7,9 +7,10 @@
     import Motion_Reel
     import Picture
     import Picture_Store
+    import Standard_Library_Extensions_Test_Support
     import Testing
 
-    @Suite(.timeLimit(.minutes(3)), .scratch) struct `Take Tests` {
+    @Suite(.hang, .scratch) struct `Take Tests` {
         static let width = 12
         static let height = 8
 

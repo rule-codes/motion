@@ -7,9 +7,10 @@
     #endif
     import Picture
     import Test_Apple
+    import Standard_Library_Extensions_Test_Support
     import Testing
 
-    @Suite(.timeLimit(.minutes(3)), .deadline(.seconds(180)), .scratch) struct `Picture Tests` {
+    @Suite(.hang, .deadline(.seconds(180)), .scratch) struct `Picture Tests` {
         static func rectangle(_ x: Double, _ y: Double, _ width: Double, _ height: Double, _ color: Picture.Color) -> Picture.Element {
             let corners: [Picture.Plane.Point<2>] = [.init([x, y]), .init([x + width, y]), .init([x + width, y + height]), .init([x, y + height])]
             let sides = zip(corners, corners.dropFirst() + corners.prefix(1)).map { start, end in

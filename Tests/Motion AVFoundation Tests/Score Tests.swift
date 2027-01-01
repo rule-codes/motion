@@ -6,10 +6,11 @@
     import Motion_AVFoundation
     import Signal
     import Test_Apple
+    import Standard_Library_Extensions_Test_Support
     import Testing
 
     extension `Encoding Tests` {
-        @Suite(.timeLimit(.minutes(3)), .deadline(.seconds(180))) struct `Score Tests` {
+        @Suite(.hang, .deadline(.seconds(180))) struct `Score Tests` {
             static func tone(seconds: Int) throws -> URL {
                 let url = Scratch.url(".m4a")
                 let format = try #require(AVAudioFormat(standardFormatWithSampleRate: 48_000, channels: 2))
