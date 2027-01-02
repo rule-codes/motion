@@ -1,10 +1,10 @@
 [
   {
     "place": "Sources/Motion/Rate.film.swift frames precondition",
-    "digest": "e26e6a9db845ace7-e019094189a529f8",
+    "digest": "3b171bcef9595d90-d32241a0b6530e53",
     "claim": "safe",
     "reason": "The function is private and is called in this file only, with the constants 24000 over 1001, 30000 over 1001 and 30 over 1. Rate refuses only a count or units that are not above zero, and each of these is above zero, so the catch is never entered.",
-    "writer": 9774
+    "writer": 11726
   },
   {
     "place": "Sources/Motion/Rate.film.swift Rate.frames unrun",
@@ -29,16 +29,16 @@
   },
   {
     "place": "Sources/Motion Picture/Motion.Hosting.Picture.Frames.Form.swift working unseen",
-    "digest": "8478ac7866dbb6b8-8db7b4be5620e8e5",
+    "digest": "88956da3aa3a4f83-4de1e87e4ba55149",
     "claim": "safe",
     "reason": "The capacity asked is Int(clamping: count). The guard above goes on only where count times the stride of a pixel is an Int, so count is an Int too, not negative and not clamped. The closure sets initialized to that same number, so it is within the capacity, after copyMemory has filled as many pixels: values.count == size, and size is count times the stride.",
-    "writer": 9928
+    "writer": 11726
   },
   {
     "place": "Sources/Motion Picture/Motion.Hosting.Picture.Frames.Form.swift working unseen",
-    "digest": "7484aa05e8643ffc-8db7b4be5620e8e5",
+    "digest": "df51e40108a15055-4de1e87e4ba55149",
     "claim": "safe",
     "reason": "copyMemory needs a target at least as long as its source. The source is values, whose length the guard above holds equal to size, and size is count times the stride of a pixel. The target is the memory of the capacity asked in the line above, count pixels, so it has the same length in bytes.",
-    "writer": 9928
+    "writer": 11726
   }
 ]
